@@ -19,8 +19,8 @@ export function VillageIntelligencePage() {
 
   if (loading) {
     return (
-      <div className="rounded-lg border border-slate-800 bg-[#0B111B] p-8 text-center text-xs text-slate-400">
-        Loading player village telemetry...
+      <div className="fantasy-stone-panel rounded-2xl p-8 text-center font-display text-sm text-amber-200/80">
+        Loading village treasury &amp; builder telemetry...
       </div>
     );
   }

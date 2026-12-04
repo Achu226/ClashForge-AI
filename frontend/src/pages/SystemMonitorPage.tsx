@@ -34,8 +34,10 @@ export function SystemMonitorPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold text-white">System & Infrastructure Monitor</h1>
-          <p className="font-mono text-xs text-slate-400">Target API: {API_BASE_URL}</p>
+          <h1 className="font-display text-xl font-bold text-amber-100 text-game-shadow">
+            Watchtower · Realm Telemetry
+          </h1>
+          <p className="font-mono text-xs text-amber-200/70">Target API: {API_BASE_URL}</p>
         </div>
         <Button
           variant="secondary"
@@ -43,7 +45,7 @@ export function SystemMonitorPage() {
           disabled={healthLoading}
           onClick={() => void refreshSystemStatus()}
         >
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshCw className="h-3.5 w-3.5 text-amber-300" />
           Probe Endpoints
         </Button>
       </div>
@@ -53,16 +55,16 @@ export function SystemMonitorPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Server className="h-4 w-4 text-cyan-400" />
-              FastAPI Health
+              <Server className="h-4 w-4 text-amber-400" />
+              FastAPI Core
             </CardTitle>
             <Badge variant={health?.status === 'ok' && !healthError ? 'emerald' : 'rose'}>
               {healthError ? 'UNREACHABLE' : health?.status.toUpperCase() ?? 'CHECKING'}
             </Badge>
           </CardHeader>
-          <CardContent className="space-y-1 text-xs text-slate-300">
+          <CardContent className="space-y-1 text-xs text-amber-100/85">
             <p>Service: {health?.service ?? 'Unavailable'}</p>
-            <p className="font-mono text-[11px] text-slate-400">
+            <p className="font-mono text-[11px] text-amber-200/65">
               {health?.timestamp ? new Date(health.timestamp).toLocaleTimeString() : 'No heartbeat'}
             </p>
           </CardContent>
@@ -71,8 +73,8 @@ export function SystemMonitorPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-cyan-400" />
-              AI Provider / Ollama
+              <Cpu className="h-4 w-4 text-amber-400" />
+              AI Oracle / Ollama
             </CardTitle>
             <Badge
               variant={
@@ -87,8 +89,8 @@ export function SystemMonitorPage() {
             </Badge>
           </CardHeader>
           <CardContent className="space-y-1.5 text-xs">
-            <p className="text-slate-300">{aiStatus?.message ?? 'Probing...'}</p>
-            <div className="rounded border border-slate-800 bg-[#06090F] p-2 font-mono text-[10px] text-slate-400">
+            <p className="text-amber-100/85">{aiStatus?.message ?? 'Probing...'}</p>
+            <div className="fantasy-parchment rounded-xl p-2 font-mono text-[10px] text-amber-200/75">
               <p>Vision: {aiStatus?.configured_vision_model ?? 'Not configured'}</p>
               <p>Reasoning: {aiStatus?.configured_reasoning_model ?? 'Not configured'}</p>
             </div>
@@ -99,37 +101,39 @@ export function SystemMonitorPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Database className="h-4 w-4 text-emerald-400" />
-              SQLite Persistence
+              Vault Persistence
             </CardTitle>
             <Badge variant={health?.db_ready ? 'emerald' : 'rose'}>
               {health?.db_ready ? 'CONNECTED' : 'UNAVAILABLE'}
             </Badge>
           </CardHeader>
-          <CardContent className="text-xs text-slate-300">
-            <p>Local database tracks validated uploads, Battle runs, Village profiles, and upgrade plans.</p>
+          <CardContent className="text-xs text-amber-100/85">
+            <p>
+              Local SQLite vault tracks validated uploads, Battle runs, Village profiles, and
+              upgrade plans.
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Radio className="h-4 w-4 text-cyan-400" />
-              WebSocket Trace Link
+              <Radio className="h-4 w-4 text-sky-400" />
+              Leyline WebSocket
             </CardTitle>
             <Badge
               variant={
-                wsState === 'connected'
-                  ? 'emerald'
-                  : wsState === 'error'
-                    ? 'rose'
-                    : 'neutral'
+                wsState === 'connected' ? 'emerald' : wsState === 'error' ? 'rose' : 'neutral'
               }
             >
               {wsState.toUpperCase()}
             </Badge>
           </CardHeader>
-          <CardContent className="text-xs text-slate-300">
-            <p>Endpoint: /ws/runs/&#123;run_id&#125;. Connects automatically when a pipeline run starts.</p>
+          <CardContent className="text-xs text-amber-100/85">
+            <p>
+              Endpoint: /ws/runs/&#123;run_id&#125;. Connects automatically when a pipeline run
+              starts.
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -138,17 +142,19 @@ export function SystemMonitorPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-cyan-400" />
-            Agent Execution Matrix
+            <Activity className="h-4 w-4 text-amber-400" />
+            Council Execution Matrix
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(agentStates).map(([role, state]) => (
             <div
               key={role}
-              className="flex items-center justify-between rounded border border-slate-800 bg-[#06090F] px-3 py-2 text-xs"
+              className="fantasy-parchment flex items-center justify-between rounded-xl px-3 py-2 text-xs"
             >
-              <span className="font-mono uppercase text-slate-200">{role.replace('_', ' ')}</span>
+              <span className="font-mono font-bold uppercase text-amber-100">
+                {role.replace('_', ' ')}
+              </span>
               <Badge
                 variant={
                   state === 'completed'
@@ -172,7 +178,7 @@ export function SystemMonitorPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <XCircle className="h-4 w-4 text-rose-400" />
-            Recent Client & API Errors ({recentErrors.length})
+            Recent Client &amp; API Errors ({recentErrors.length})
           </CardTitle>
           {recentErrors.length > 0 && (
             <Button variant="ghost" size="sm" onClick={clearErrors}>
@@ -183,13 +189,13 @@ export function SystemMonitorPage() {
         </CardHeader>
         <CardContent>
           {recentErrors.length === 0 ? (
-            <p className="text-xs text-slate-500">No errors recorded in this session.</p>
+            <p className="text-xs text-amber-100/60">No errors recorded in this session.</p>
           ) : (
             <div className="space-y-2 font-mono text-xs">
               {recentErrors.map((err) => (
                 <div
                   key={err.id}
-                  className="rounded border border-rose-500/35 bg-rose-950/15 p-2.5 text-rose-200"
+                  className="rounded-xl border-2 border-rose-500/45 bg-rose-950/35 p-2.5 text-rose-100"
                 >
                   <div className="flex items-center justify-between text-[10px] text-rose-300">
                     <span>{err.source}</span>

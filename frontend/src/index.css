@@ -2,24 +2,35 @@
 
 @layer base {
   :root {
-    --bg-canvas: #06090f;
-    --bg-panel: #0b111b;
-    --bg-elevated: #111827;
-    --border-tactical: #1e293b;
-    --accent-electric: #38bdf8;
-    --accent-blue: #2563eb;
-    --status-emerald: #10b981;
-    --status-amber: #f59e0b;
-    --status-rose: #f43f5e;
+    --bg-realm-sky: #102438;
+    --bg-realm-meadow: #173322;
+    --bg-stone-dark: #1c1917;
+    --bg-stone-panel: #25201c;
+    --bg-wood-dark: #3b2414;
+    --bg-wood-mid: #52321b;
+    --border-stone: #4a3f35;
+    --border-gold: #e8a838;
+    --accent-gold: #fbbf24;
+    --accent-elixir: #d946ef;
+    --accent-emerald: #22c55e;
+    --accent-crimson: #f43f5e;
+    --accent-sky: #38bdf8;
   }
 
   html,
   body,
   #root {
     min-height: 100%;
-    background-color: var(--bg-canvas);
-    color: #e2e8f0;
-    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background-color: #0e1d2b;
+    color: #fef3c7;
+    font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
   }
 
   code,
@@ -29,27 +40,147 @@
   }
 }
 
-.tactical-grid {
-  background-image:
-    linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
+/* ===== Fantasy Textures & Surfaces ===== */
+
+.fantasy-stone-panel {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(251, 191, 36, 0.06), transparent 45%),
+    linear-gradient(180deg, rgba(44, 38, 33, 0.96) 0%, rgba(27, 23, 20, 0.98) 100%);
+  border: 2px solid #4f4337;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 241, 204, 0.14),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+    0 12px 30px rgba(0, 0, 0, 0.48);
 }
 
+.fantasy-wood-panel {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 2px,
+      transparent 2px,
+      transparent 18px
+    ),
+    linear-gradient(180deg, #4b2d18 0%, #331e10 100%);
+  border: 2px solid #724727;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 214, 153, 0.18),
+    inset 0 -3px 0 rgba(18, 9, 4, 0.6),
+    0 10px 26px rgba(0, 0, 0, 0.48);
+}
+
+.fantasy-parchment {
+  background:
+    radial-gradient(circle at 80% 15%, rgba(245, 158, 11, 0.09), transparent 50%),
+    linear-gradient(180deg, rgba(48, 39, 30, 0.94) 0%, rgba(30, 24, 19, 0.97) 100%);
+  border: 1.5px solid rgba(217, 155, 67, 0.35);
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.12);
+}
+
+.fantasy-meadow-grid {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(74, 222, 128, 0.08), transparent 60%),
+    linear-gradient(to right, rgba(251, 191, 36, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 191, 36, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+.text-game-shadow {
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.72), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* ===== Ambient World Animations ===== */
+
+@keyframes cloud-drift-slow {
+  0% {
+    transform: translateX(-8%);
+  }
+  50% {
+    transform: translateX(8%);
+  }
+  100% {
+    transform: translateX(-8%);
+  }
+}
+
+@keyframes float-mote {
+  0% {
+    transform: translateY(0px) translateX(0px) scale(0.9);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-90px) translateX(14px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes gentle-bob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes elixir-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.animate-cloud-slow {
+  animation: cloud-drift-slow 38s ease-in-out infinite;
+}
+
+.animate-cloud-mid {
+  animation: cloud-drift-slow 26s ease-in-out infinite reverse;
+}
+
+.animate-float-mote {
+  animation: float-mote 7s ease-in-out infinite;
+}
+
+.animate-gentle-bob {
+  animation: gentle-bob 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cloud-slow,
+  .animate-cloud-mid,
+  .animate-float-mote,
+  .animate-gentle-bob {
+    animation: none !important;
+  }
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #06090f;
+  background: #14100d;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #574534;
   border-radius: 9999px;
+  border: 2px solid #14100d;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #8c6b4a;
 }

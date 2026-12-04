@@ -92,9 +92,10 @@ export function TacticalBaseCanvas({
   const activeSelection = useMemo(() => {
     if (selectedDefense) {
       return {
-        kind: selectedDefense.category === 'trap_zone' || selectedDefense.confidence < 0.65
-          ? 'inferred'
-          : 'observed',
+        kind:
+          selectedDefense.category === 'trap_zone' || selectedDefense.confidence < 0.65
+            ? 'inferred'
+            : 'observed',
         title: selectedDefense.name,
         sector: selectedDefense.sector,
         detail: selectedDefense.evidence_note,
@@ -116,11 +117,11 @@ export function TacticalBaseCanvas({
   }, [selectedDefense, selectedPhase]);
 
   return (
-    <Card className="flex flex-col border-slate-800/90">
+    <Card className="flex flex-col">
       <CardHeader className="flex-wrap gap-2">
         <CardTitle className="flex items-center gap-2">
-          <Compass className="h-4 w-4 text-cyan-400" />
-          Tactical Base Recon Canvas
+          <Compass className="h-4 w-4 text-amber-400" />
+          Spyglass War Map Canvas
         </CardTitle>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -129,7 +130,7 @@ export function TacticalBaseCanvas({
             size="sm"
             onClick={() => setShowDefenses((v) => !v)}
           >
-            <Eye className="h-3 w-3 text-cyan-400" />
+            <Eye className="h-3 w-3 text-sky-300" />
             Defenses
           </Button>
           <Button
@@ -137,7 +138,7 @@ export function TacticalBaseCanvas({
             size="sm"
             onClick={() => setShowVectors((v) => !v)}
           >
-            <Crosshair className="h-3 w-3 text-emerald-400" />
+            <Crosshair className="h-3 w-3 text-emerald-300" />
             Entry Vectors
           </Button>
           <Button
@@ -145,23 +146,23 @@ export function TacticalBaseCanvas({
             size="sm"
             onClick={() => setShowUncertainty((v) => !v)}
           >
-            <EyeOff className="h-3 w-3 text-amber-400" />
+            <EyeOff className="h-3 w-3 text-amber-300" />
             Threat Zones
           </Button>
-          <div className="ml-1 flex items-center rounded border border-slate-800 bg-[#06090F]">
+          <div className="ml-1 flex items-center rounded-lg border-2 border-[#594736] bg-[#1a140f]">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
-              className="cursor-pointer p-1.5 text-slate-400 hover:text-white"
+              className="cursor-pointer p-1.5 text-amber-200/70 hover:text-white"
               title="Zoom out"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <span className="px-1.5 font-mono text-[10px] text-slate-300">{zoom}x</span>
+            <span className="px-1.5 font-mono text-[10px] font-bold text-amber-100">{zoom}x</span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(1.75, Number((z + 0.25).toFixed(2))))}
-              className="cursor-pointer p-1.5 text-slate-400 hover:text-white"
+              className="cursor-pointer p-1.5 text-amber-200/70 hover:text-white"
               title="Zoom in"
             >
               <ZoomIn className="h-3.5 w-3.5" />
@@ -172,7 +173,7 @@ export function TacticalBaseCanvas({
 
       <CardContent className="space-y-3">
         {/* Main Recon Viewport */}
-        <div className="relative flex min-h-[380px] items-center justify-center overflow-auto rounded-md border border-slate-800 bg-[#05080E]">
+        <div className="relative flex min-h-[380px] items-center justify-center overflow-auto rounded-xl border-2 border-[#4d3f31] bg-[#15110d] shadow-inner">
           {imageUrl ? (
             <div
               className="relative inline-block transition-transform duration-200"
@@ -185,22 +186,22 @@ export function TacticalBaseCanvas({
               />
 
               {/* Subtle Sector Compass Crosshairs */}
-              <div className="pointer-events-none absolute inset-0 rounded border border-cyan-500/20">
-                <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-[#06090F]/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+              <div className="pointer-events-none absolute inset-0 rounded border border-amber-400/25">
+                <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded-full bg-[#1a140f]/90 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-200">
                   12H · N
                 </span>
-                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-[#06090F]/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-[#1a140f]/90 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-200">
                   6H · S
                 </span>
-                <span className="absolute left-1.5 top-1/2 -translate-y-1/2 rounded bg-[#06090F]/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                <span className="absolute left-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#1a140f]/90 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-200">
                   9H · W
                 </span>
-                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded bg-[#06090F]/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#1a140f]/90 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-200">
                   3H · E
                 </span>
               </div>
 
-              {/* Sector-Mapped Defense Markers (only rendered from Scout output) */}
+              {/* Sector-Mapped Defense Markers */}
               {defenses.map((def, idx) => {
                 const isInferred = def.category === 'trap_zone' || def.confidence < 0.65;
                 if (isInferred && !showUncertainty) return null;
@@ -222,12 +223,12 @@ export function TacticalBaseCanvas({
                       left: `${Math.min(90, Math.max(10, anchor.xPct + offset))}%`,
                       top: `${Math.min(88, Math.max(12, anchor.yPct + offset))}%`,
                     }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold shadow-lg backdrop-blur-sm transition hover:scale-105 ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-lg border-2 px-2 py-0.5 font-mono text-[10px] font-bold shadow-lg backdrop-blur-sm transition hover:scale-105 ${
                       isInferred
-                        ? 'border-amber-400/75 bg-amber-950/85 text-amber-200'
+                        ? 'border-amber-400 bg-amber-950/90 text-amber-200'
                         : def.threat_level === 'high'
-                          ? 'border-rose-400/80 bg-rose-950/85 text-rose-100'
-                          : 'border-cyan-400/75 bg-slate-950/85 text-cyan-200'
+                          ? 'border-rose-400 bg-rose-950/90 text-rose-100'
+                          : 'border-sky-400 bg-slate-950/90 text-sky-200'
                     } ${isSelected ? 'ring-2 ring-white' : ''}`}
                     title={`${def.name} (${def.sector})`}
                   >
@@ -253,7 +254,7 @@ export function TacticalBaseCanvas({
                         left: `${anchor.xPct}%`,
                         top: `${Math.min(92, anchor.yPct + 8)}%`,
                       }}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border border-emerald-400/80 bg-emerald-950/90 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-200 shadow-lg transition hover:scale-105 ${
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 border-emerald-400 bg-emerald-950/95 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200 shadow-lg transition hover:scale-105 ${
                         isSelected ? 'ring-2 ring-white' : ''
                       }`}
                     >
@@ -264,9 +265,9 @@ export function TacticalBaseCanvas({
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2 p-8 text-center">
-              <Layers className="h-8 w-8 text-slate-600" />
-              <p className="text-sm font-medium text-slate-300">No War Base Staged</p>
-              <p className="max-w-sm text-xs text-slate-500">
+              <Layers className="h-9 w-9 text-amber-400/50" />
+              <p className="font-display text-base font-bold text-amber-100">No War Base Staged</p>
+              <p className="max-w-sm text-xs text-amber-100/65">
                 Upload an enemy base screenshot or load the TH15 sample base on the left to unlock
                 Scout sector mapping and attack vector overlays.
               </p>
@@ -274,13 +275,13 @@ export function TacticalBaseCanvas({
           )}
 
           {analyzing && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#06090F]/70 backdrop-blur-[2px]">
-              <div className="rounded-md border border-cyan-500/50 bg-[#0B111B] px-4 py-3 text-center">
-                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-cyan-300">
-                  Scanning Base Sectors...
+            <div className="absolute inset-0 flex items-center justify-center bg-[#140f0a]/80 backdrop-blur-[2px]">
+              <div className="fantasy-stone-panel rounded-2xl px-5 py-4 text-center">
+                <p className="font-display text-sm font-bold uppercase tracking-wider text-amber-300">
+                  Scouting Base Sectors...
                 </p>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Awaiting Scout, Tactician, Critic, and Chief Reviewer outputs
+                <p className="mt-1 text-[11px] text-amber-100/75">
+                  Awaiting Eagle Scout, Warlord, Iron Critic, and Grand Archmage
                 </p>
               </div>
             </div>
@@ -288,34 +289,34 @@ export function TacticalBaseCanvas({
         </div>
 
         {/* Legend & Coordinate Honesty Notice */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-800/80 bg-[#06090F] px-3 py-2 text-[11px]">
+        <div className="fantasy-parchment flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex items-center gap-1.5 text-rose-200">
-              <span className="h-2 w-2 rounded-full bg-rose-400" />
-              High-Threat Defense (Observed)
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+              High-Threat Defense
             </span>
-            <span className="flex items-center gap-1.5 text-cyan-200">
-              <span className="h-2 w-2 rounded-full bg-cyan-400" />
-              Defense Detection (Observed)
+            <span className="flex items-center gap-1.5 text-sky-200">
+              <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
+              Defense Detection
             </span>
             <span className="flex items-center gap-1.5 text-amber-200">
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
-              Trap / Low-Conf Zone (Inferred)
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+              Trap / Low-Conf Zone
             </span>
             <span className="flex items-center gap-1.5 text-emerald-200">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
               Attack Entry Vector
             </span>
           </div>
-          <span className="flex items-center gap-1 font-mono text-[10px] text-slate-500">
+          <span className="flex items-center gap-1 font-mono text-[10px] text-amber-200/65">
             <Info className="h-3 w-3" />
-            Sector-mapped overlay (pixel coords unavailable in Scout schema)
+            Sector-mapped overlay
           </span>
         </div>
 
         {/* Selected Node Inspector */}
         {activeSelection && (
-          <div className="rounded-md border border-cyan-500/35 bg-[#08101C] p-3 text-xs">
+          <div className="rounded-xl border-2 border-amber-400/50 bg-[#231b14] p-3 text-xs shadow-lg">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Badge
@@ -329,43 +330,45 @@ export function TacticalBaseCanvas({
                 >
                   {activeSelection.kind.toUpperCase()}
                 </Badge>
-                <span className="font-semibold text-white">{activeSelection.title}</span>
+                <span className="font-display font-bold text-amber-50">{activeSelection.title}</span>
               </div>
-              <span className="font-mono text-[11px] text-cyan-300">{activeSelection.sector}</span>
+              <span className="font-mono text-[11px] font-bold text-amber-300">
+                {activeSelection.sector}
+              </span>
             </div>
-            <p className="mt-1.5 text-slate-300">{activeSelection.detail}</p>
-            <p className="mt-1 font-mono text-[10px] text-slate-400">{activeSelection.meta}</p>
+            <p className="mt-1.5 text-amber-100/85">{activeSelection.detail}</p>
+            <p className="mt-1 font-mono text-[10px] text-amber-200/65">{activeSelection.meta}</p>
           </div>
         )}
 
         {/* Funnel & Spell Recommendations Strip */}
         {analysis && (
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-md border border-slate-800 bg-[#06090F] p-3 text-xs">
-              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
-                Scout Vulnerabilities & Funnel Targets
+            <div className="fantasy-parchment rounded-xl p-3 text-xs">
+              <p className="mb-1.5 font-display text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                Scout Vulnerabilities &amp; Funnel Targets
               </p>
-              <ul className="space-y-1 text-slate-300">
+              <ul className="space-y-1 text-amber-100/85">
                 {analysis.scout_report.key_vulnerabilities.map((v, i) => (
                   <li key={i} className="flex items-start gap-1.5">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-cyan-400" />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
                     <span>{v}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="rounded-md border border-slate-800 bg-[#06090F] p-3 text-xs">
-              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                Recommended Spell Placement & Purpose
+            <div className="fantasy-parchment rounded-xl p-3 text-xs">
+              <p className="mb-1.5 font-display text-[11px] font-bold uppercase tracking-wider text-fuchsia-300">
+                Recommended Spell Placement
               </p>
               <div className="space-y-1">
                 {spells.map((s, i) => (
-                  <div key={i} className="flex items-start justify-between gap-2 text-slate-300">
+                  <div key={i} className="flex items-start justify-between gap-2 text-amber-100/85">
                     <span>
-                      <span className="font-semibold text-white">{s.name}:</span> {s.purpose}
+                      <span className="font-bold text-amber-50">{s.name}:</span> {s.purpose}
                     </span>
-                    <span className="font-mono text-emerald-400">×{s.count}</span>
+                    <span className="font-mono font-bold text-fuchsia-300">×{s.count}</span>
                   </div>
                 ))}
               </div>

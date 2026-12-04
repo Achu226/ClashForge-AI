@@ -3,22 +3,25 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-xs font-semibold tracking-wide transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:pointer-events-none disabled:opacity-45 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-xs font-extrabold tracking-wide transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none active:translate-y-[2px]',
   {
     variants: {
       variant: {
         primary:
-          'bg-sky-500 text-slate-950 hover:bg-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.22)]',
+          'border-2 border-amber-700 border-b-4 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 text-amber-950 shadow-[0_6px_16px_rgba(245,158,11,0.32),inset_0_1px_0_rgba(255,255,255,0.6)] hover:brightness-105 hover:-translate-y-0.5 active:border-b-2',
         secondary:
-          'bg-slate-900 text-slate-200 border border-slate-700/80 hover:border-sky-500/60 hover:bg-slate-800',
-        ghost: 'text-slate-300 hover:bg-slate-800/70 hover:text-white',
+          'border-2 border-[#5b4d3f] border-b-4 bg-gradient-to-b from-[#3d332a] to-[#29221c] text-amber-100 shadow-[0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,236,179,0.18)] hover:border-amber-500/70 hover:text-white hover:-translate-y-0.5 active:border-b-2',
+        emerald:
+          'border-2 border-emerald-800 border-b-4 bg-gradient-to-b from-emerald-400 to-emerald-600 text-emerald-950 shadow-[0_6px_16px_rgba(16,185,129,0.3),inset_0_1px_0_rgba(255,255,255,0.5)] hover:brightness-105 hover:-translate-y-0.5 active:border-b-2',
+        ghost:
+          'rounded-lg border border-transparent text-amber-100/85 hover:border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-50',
         warning:
-          'bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25',
+          'border-2 border-rose-800 border-b-4 bg-gradient-to-b from-rose-500 to-rose-700 text-white shadow-[0_6px_16px_rgba(244,63,94,0.28),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-105 active:border-b-2',
       },
       size: {
-        sm: 'h-8 px-3',
-        md: 'h-9 px-4',
-        lg: 'h-10 px-5 text-sm',
+        sm: 'h-8 px-3 text-[11px]',
+        md: 'h-9 px-4 text-xs',
+        lg: 'h-11 px-5 text-sm',
       },
     },
     defaultVariants: {

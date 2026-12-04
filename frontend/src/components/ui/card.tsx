@@ -5,7 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'rounded-lg border border-slate-800/90 bg-[#0B111B]/95 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-sm',
+        'fantasy-stone-panel relative overflow-hidden rounded-2xl transition-colors duration-200',
         className,
       )}
       {...props}
@@ -17,7 +17,7 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-3 border-b border-slate-800/80 px-4 py-3',
+        'flex items-center justify-between gap-3 border-b-2 border-[#3e332a] bg-gradient-to-b from-[#332a22]/90 to-[#241e18]/90 px-4 py-3',
         className,
       )}
       {...props}
@@ -28,7 +28,10 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-xs font-semibold uppercase tracking-[0.12em] text-slate-200', className)}
+      className={cn(
+        'font-display text-sm font-bold tracking-wide text-amber-100 text-game-shadow',
+        className,
+      )}
       {...props}
     />
   );

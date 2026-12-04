@@ -17,7 +17,7 @@ interface AgentMeta {
 const AGENTS: AgentMeta[] = [
   {
     role: 'scout',
-    title: 'Scout Agent',
+    title: 'Eagle Scout',
     pipeline: 'Battle',
     icon: Eye,
     responsibility:
@@ -26,7 +26,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     role: 'battle_tactician',
-    title: 'Battle Tactician',
+    title: 'Warlord Tactician',
     pipeline: 'Battle',
     icon: Swords,
     responsibility:
@@ -35,7 +35,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     role: 'critic',
-    title: 'Critic Agent',
+    title: 'Iron Critic',
     pipeline: 'Battle',
     icon: Scale,
     responsibility:
@@ -44,7 +44,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     role: 'economy',
-    title: 'Economy Agent',
+    title: 'Vault Treasurer',
     pipeline: 'Village',
     icon: Coins,
     responsibility:
@@ -53,7 +53,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     role: 'war_scheduler',
-    title: 'War Scheduler Agent',
+    title: 'Master Builder',
     pipeline: 'Village',
     icon: CalendarClock,
     responsibility:
@@ -62,7 +62,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     role: 'chief_reviewer',
-    title: 'Chief Reviewer',
+    title: 'Grand Archmage',
     pipeline: 'Both',
     icon: ShieldCheck,
     responsibility:
@@ -131,13 +131,13 @@ export function AgentWarRoomPage() {
     <div className="space-y-5">
       {health?.ai_mode === 'mock' && <DemoModeBanner message={health.ai_provider_detail} />}
 
-      {/* LangGraph Orchestration Topology */}
+      {/* LangGraph Arcane Leyline Pipelines */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Bot className="h-4 w-4 text-cyan-400" />
-              Battle Intelligence LangGraph Pipeline
+              <Bot className="h-4 w-4 text-amber-400" />
+              Battle Intelligence LangGraph Conduit
             </CardTitle>
             <Badge variant="info">4 NODES</Badge>
           </CardHeader>
@@ -145,15 +145,15 @@ export function AgentWarRoomPage() {
             {(['scout', 'battle_tactician', 'critic', 'chief_reviewer'] as AgentRole[]).map(
               (role, idx) => (
                 <div key={role} className="flex items-center gap-2">
-                  <div className="rounded border border-slate-700 bg-[#06090F] px-3 py-2">
-                    <p className="font-semibold text-white">
+                  <div className="fantasy-parchment rounded-xl px-3 py-2">
+                    <p className="font-display font-bold text-amber-50">
                       {AGENTS.find((a) => a.role === role)?.title}
                     </p>
-                    <p className="font-mono text-[10px] text-cyan-300">
+                    <p className="font-mono text-[10px] font-bold text-amber-300">
                       {agentStates[role].toUpperCase()}
                     </p>
                   </div>
-                  {idx < 3 && <ArrowRight className="h-4 w-4 text-slate-500" />}
+                  {idx < 3 && <ArrowRight className="h-4 w-4 text-amber-400/60" />}
                 </div>
               ),
             )}
@@ -164,22 +164,22 @@ export function AgentWarRoomPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Bot className="h-4 w-4 text-emerald-400" />
-              Village Intelligence LangGraph Pipeline
+              Village Intelligence LangGraph Conduit
             </CardTitle>
             <Badge variant="emerald">3 NODES</Badge>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-2 text-xs">
             {(['economy', 'war_scheduler', 'chief_reviewer'] as AgentRole[]).map((role, idx) => (
               <div key={role} className="flex items-center gap-2">
-                <div className="rounded border border-slate-700 bg-[#06090F] px-3 py-2">
-                  <p className="font-semibold text-white">
+                <div className="fantasy-parchment rounded-xl px-3 py-2">
+                  <p className="font-display font-bold text-amber-50">
                     {AGENTS.find((a) => a.role === role)?.title}
                   </p>
-                  <p className="font-mono text-[10px] text-emerald-300">
+                  <p className="font-mono text-[10px] font-bold text-emerald-300">
                     {agentStates[role].toUpperCase()}
                   </p>
                 </div>
-                {idx < 2 && <ArrowRight className="h-4 w-4 text-slate-500" />}
+                {idx < 2 && <ArrowRight className="h-4 w-4 text-emerald-400/60" />}
               </div>
             ))}
           </CardContent>
@@ -197,7 +197,7 @@ export function AgentWarRoomPage() {
             <Card key={agent.role}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-cyan-400" />
+                  <Icon className="h-4 w-4 text-amber-400" />
                   {agent.title}
                 </CardTitle>
                 <div className="flex items-center gap-1.5">
@@ -218,20 +218,20 @@ export function AgentWarRoomPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
-                <p className="text-slate-300">{agent.responsibility}</p>
-                <p className="rounded border border-slate-800 bg-[#06090F] px-2.5 py-1.5 font-mono text-[10px] text-cyan-300">
+                <p className="text-amber-100/85">{agent.responsibility}</p>
+                <p className="fantasy-parchment rounded-xl px-2.5 py-1.5 font-mono text-[10px] text-amber-300">
                   {agent.ioContract}
                 </p>
-                <div className="border-t border-slate-800 pt-2">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                <div className="border-t border-[#42362b] pt-2">
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-200/70">
                     <span>Latest Output</span>
                     {output.confidence && (
-                      <span className="font-mono text-emerald-400">
+                      <span className="font-mono text-emerald-300">
                         Conf: {output.confidence}
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-slate-200">{output.text}</p>
+                  <p className="mt-1 text-amber-50/90">{output.text}</p>
                 </div>
               </CardContent>
             </Card>
@@ -242,11 +242,11 @@ export function AgentWarRoomPage() {
       {/* Live WebSocket Event Log */}
       <Card>
         <CardHeader>
-          <CardTitle>Backend WebSocket Execution Log ({traceEvents.length})</CardTitle>
+          <CardTitle>Leyline WebSocket Execution Log ({traceEvents.length})</CardTitle>
         </CardHeader>
         <CardContent>
           {traceEvents.length === 0 ? (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-amber-100/60">
               No live WebSocket trace events recorded in this session yet. Execute a Battle or
               Village analysis to inspect real-time LangGraph state transitions.
             </p>
@@ -255,12 +255,12 @@ export function AgentWarRoomPage() {
               {traceEvents.map((ev, idx) => (
                 <div
                   key={`${ev.run_id}-${ev.agent}-${idx}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-800 bg-[#06090F] px-3 py-2"
+                  className="fantasy-parchment flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
                 >
                   <div>
-                    <span className="text-cyan-300">{ev.agent}</span>
-                    <span className="mx-1.5 text-slate-600">[{ev.stage}]</span>
-                    <span className="text-slate-200">{ev.summary}</span>
+                    <span className="font-bold text-amber-300">{ev.agent}</span>
+                    <span className="mx-1.5 text-amber-500/60">[{ev.stage}]</span>
+                    <span className="text-amber-50">{ev.summary}</span>
                   </div>
                   <Badge variant={ev.is_mock ? 'amber' : 'emerald'}>
                     {ev.is_mock ? 'MOCK' : 'OLLAMA'}
