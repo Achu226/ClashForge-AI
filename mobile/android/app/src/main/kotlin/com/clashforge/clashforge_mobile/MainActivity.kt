@@ -1,7 +1,9 @@
 package com.clashforge.clashforge_mobile
 
 import android.Manifest
+import android.content.ContentValues
 import android.content.Intent
+import android.provider.MediaStore
 import android.os.Build
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -61,6 +63,44 @@ class MainActivity : FlutterActivity() {
                     prefs.edit().putString("tag", tag).putString("account", account).putString("accounts", all.toString())
                         .apply { if (switched) remove("hud").remove("hudAt") }.apply()  // the village reading was another account's
                     result.success(null)
+                }
+                "http" -> Thread {  // app screens: one call through the link (USB, else internet tunnel + key)
+                    val r = runCatching {
+                        val api = Link.api(applicationContext)
+                        api.call(call.argument<String>("method")!!, call.argument<String>("path")!!) to api.viaInternet
+                    }
+                    runOnUiThread {
+                        r.fold({ (res, net) -> result.success(mapOf("code" to res.first, "body" to res.second, "internet" to net)) },
+                            { Link.forget(); result.error("offline", it.message ?: "War Room not reachable", null) })
+                    }
+                }.start()
+                "httpBytes" -> Thread {  // base layout pictures, through the same link
+                    val r = runCatching { Link.api(applicationContext).bytes(call.argument<String>("path")!!) }
+                    runOnUiThread { r.fold({ result.success(it) }, { result.error("offline", it.message, null) }) }
+                }.start()
+                "saveImage" -> result.success(runCatching {  // into the gallery: Pictures/ClashForge
+                    // shortcut: RELATIVE_PATH needs Android 10+; older phones get false (would need storage permission)
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) error("Android 10+ only")
+                    val values = ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME, call.argument<String>("name")!!)
+                        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/ClashForge")
+                    }
+                    val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+                    contentResolver.openOutputStream(uri)!!.use { it.write(call.argument<ByteArray>("bytes")!!) }
+                }.isSuccess)
+                "refreshWidget" -> {
+                    Thread { WarRoomWidget.refresh(applicationContext) }.start(); result.success(null)
+                }
+                "mergeAccounts" -> {  // accounts linked on the website: added, the current one stays current
+                    val all = JSONObject(prefs.getString("accounts", "{}")!!)
+                    val add = JSONObject(call.argument<String>("accounts")!!)
+                    add.keys().forEach { all.put(it, add.getJSONObject(it)) }
+                    val edit = prefs.edit().putString("accounts", all.toString())
+                    if (prefs.getString("tag", null) == null) add.keys().asSequence().firstOrNull()?.let {
+                        edit.putString("tag", it).putString("account", add.getJSONObject(it).toString())
+                    }
+                    edit.apply(); result.success(null)
                 }
                 "unlink" -> {  // removes the current account; the next linked one (if any) becomes current
                     val all = JSONObject(prefs.getString("accounts", "{}")!!).apply { remove(prefs.getString("tag", "")) }

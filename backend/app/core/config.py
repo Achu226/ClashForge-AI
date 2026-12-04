@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     coc_api_url: str = Field(default="https://api.clashofclans.com/v1", alias="COC_API_URL")
 
     # Local storage paths
+    # Phone away from USB: the internet tunnel (backend/scripts/tunnel.py) and its key
+    war_room_api_key: SecretStr | None = Field(default=None, alias="WAR_ROOM_API_KEY")
+    relay_topic: str | None = Field(default=None, alias="WAR_ROOM_RELAY_TOPIC")
+    tunnel_url_file: Path = Field(default=PROJECT_ROOT / "data" / "tunnel_url.txt", alias="WAR_ROOM_TUNNEL_FILE")
+
     db_path: Path = Field(default=PROJECT_ROOT / "data" / "war_room.db", alias="WAR_ROOM_DB_PATH")
     upload_dir: Path = Field(default=PROJECT_ROOT / "data" / "uploads", alias="WAR_ROOM_UPLOAD_DIR")
     samples_dir: Path = Field(default=PROJECT_ROOT / "data" / "samples", alias="WAR_ROOM_SAMPLES_DIR")

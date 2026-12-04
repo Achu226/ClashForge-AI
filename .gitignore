@@ -46,3 +46,6 @@ Thumbs.db
 # Private runtime data: screenshots of your village and other players, account data
 data/uploads/
 data/war_room.db
+data/tunnel_url.txt
+# Base layout pictures: downloaded from clashofclans-layouts.com by start.bat (their work, not redistributed here)
+data/layouts/th*/

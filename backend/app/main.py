@@ -6,9 +6,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import get_repository
-from app.api.routes import battle, health, player, village, ws
+from app.api.routes import battle, health, layouts, player, village, ws
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
+from app.core.remote_guard import RemoteGuard
 from app.services.battle_service import ensure_sample_base_image
 
 
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    application.add_middleware(RemoteGuard)  # added last = runs first: no key, no access from outside the laptop
     register_exception_handlers(application)
 
     application.include_router(health.router)
@@ -47,6 +49,7 @@ def create_app() -> FastAPI:
     application.include_router(village.router)
     application.include_router(player.router)
     application.include_router(ws.router)
+    application.include_router(layouts.router)
 
     return application
 

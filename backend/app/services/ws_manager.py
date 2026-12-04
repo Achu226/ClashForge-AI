@@ -51,5 +51,20 @@ class TraceWebSocketManager:
         for ws in dead:
             self.disconnect(event.run_id, ws)
 
+    async def notify(self, kind: str) -> None:
+        """Tell every open /ws/live page that something changed ("hud", "review", "battle", "accounts").
 
+        Not buffered: a page that connects later loads the current data itself.
+        """
+        dead: list[WebSocket] = []
+        for ws in list(self._connections.get(LIVE, set())):
+            try:
+                await ws.send_json({"type": kind})
+            except Exception:
+                dead.append(ws)
+        for ws in dead:
+            self.disconnect(LIVE, ws)
+
+
+LIVE = "__live__"  # connection key of the /ws/live channel (never a run_id: those start with bat_/vil_)
 ws_manager = TraceWebSocketManager()

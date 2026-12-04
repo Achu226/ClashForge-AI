@@ -1,4 +1,5 @@
 import type {
+  AttackReviewRecord,
   BaseScreenshotMeta,
   BattleAnalysisRequest,
   BattleAnalysisResponse,
@@ -64,6 +65,17 @@ export async function fetchBattleRun(runId: string): Promise<BattleAnalysisRespo
     const { data } = await apiClient.get<BattleAnalysisResponse>(
       `/api/v1/battle/runs/${encodeURIComponent(runId)}`,
     );
+    return data;
+  } catch (err) {
+    throw extractApiError(err);
+  }
+}
+
+export async function fetchAttackReviews(limit = 20): Promise<AttackReviewRecord[]> {
+  try {
+    const { data } = await apiClient.get<AttackReviewRecord[]>('/api/v1/battle/reviews', {
+      params: { limit },
+    });
     return data;
   } catch (err) {
     throw extractApiError(err);

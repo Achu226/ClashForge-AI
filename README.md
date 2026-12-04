@@ -1,7 +1,7 @@
 # ClashForge AI War Room
 
 A multi-agent Clash of Clans assistant that runs on your own laptop (local Ollama models on the GPU) and talks to an
-Android bubble app over USB. Tap the floating ⚔ bubble inside Clash of Clans and the War Room looks at your screen.
+Android bubble app, over USB or, away from the laptop, through a private internet tunnel. Tap the floating ⚔ bubble inside Clash of Clans and the War Room looks at your screen.
 
 ## Features
 
@@ -19,7 +19,11 @@ Android bubble app over USB. Tap the floating ⚔ bubble inside Clash of Clans a
 **In the app**
 - Several Clash of Clans accounts (player tag), one tap to switch; Town Hall and heroes come from the account.
 - Builders and resource tiles, Town Hall progress, main upgrades (heroes, lab, pets, equipment).
-- Base layout links: save links, tap to open them in Clash of Clans and copy the layout.
+- **Bases tab**: war, farming and hybrid layouts for Town Hall 5-19 with pictures. COPY BASE opens the layout in
+  Clash of Clans; SAVE puts the picture in Pictures/ClashForge. TH9-17 layouts get an AI score with pros and cons
+  (weak side, big defenses deep or not, Air Defense cover, Town Hall placement) and a BEST badge per Town Hall.
+- Your own layout links: save links, tap to open them in Clash of Clans and copy the layout.
+- **Agents tab**: the 5 agents, their job, and how long each took (last run, average of the last 20).
 - Attack history: every plan and reviewed attack; clan war attacks from the official API.
 - Clan war and upgrade reminders (hourly notifications).
 
@@ -37,6 +41,22 @@ Then put your Clash of Clans API key in `.env` (`COC_API_TOKEN`, from developer.
 public IP) for the account link.
 
 Needs: Windows 10/11 with winget, an NVIDIA GPU with 6 GB+ (tested on an RTX 4050 laptop), 16 GB RAM, ~15 GB disk.
+
+## Phone away from the laptop (internet tunnel)
+
+`start.bat` also opens a Cloudflare quick tunnel (`cloudflared`, installed with winget) in its own window. Pair once:
+phone on USB, open the app; it saves the tunnel address and a secret key. Unplugged, the bubble, widget and reminders
+reach the War Room through the tunnel. Every request from outside the laptop needs the key (`WAR_ROOM_API_KEY`,
+created in `.env` on first run), and pairing only works over USB. The quick-tunnel address changes when the tunnel
+restarts: the laptop posts the new one, signed with the key, to a private ntfy.sh topic the phone reads. The laptop
+must be on with `start.bat` running.
+
+## Base layouts
+
+`backend\.venv\Scripts\python.exe backend\scripts\fetch_layouts.py` downloads one war, farming and hybrid base per
+Town Hall (5-19) from [clashofclans-layouts.com](https://clashofclans-layouts.com) into `data/layouts/`, then
+`backend\scripts\rate_layouts.py` scores them. The layouts and pictures belong to that site and the players who built
+them; each entry keeps its source page.
 
 ## Phone app
 
@@ -65,6 +85,11 @@ cd mobile; flutter test                                  # app tests
 ## Known limits
 
 - The detector was trained on TH13 and a few TH16/17 bases and knows 16 defense types.
-- Marks are drawn where the base was when you tapped: panning or zooming the game moves the base, not the marks.
+- Marks follow the base when you pan or zoom (image tracking about 6 times a second); they fade out if the screen
+  changes to something else and come back when the base does.
+- The detector misreads TH5-8 and TH18-19 bases, so those layouts get no AI score. Attack plans go up to TH17.
 - The official API has no building levels, so building and wall upgrades are not listed.
-- The backend is reached over USB only (`adb reverse`), never exposed on Wi-Fi.
+- The backend listens on 127.0.0.1 only; the phone reaches it over USB (`adb reverse`) or the keyed tunnel.
+
+This material is unofficial and is not endorsed by Supercell. For more information see Supercell's Fan Content
+Policy: www.supercell.com/fan-content-policy.

@@ -76,6 +76,29 @@ class BubbleService : Service() {
     private val clearMarks = Runnable { removeMarks() }
     private val main = Handler(Looper.getMainLooper())
     private val frames = HandlerThread("frames").apply { start() }
+    private val onFrames = Handler(frames.looper)
+    @Volatile private var tracker: BaseTracker? = null  // follows the base the marks were drawn on
+    private var trackedAt = 0L  // timestamp of the last frame tracked
+    private val trackLoop = object : Runnable {
+        override fun run() {
+            val t = tracker
+            if (t != null) {
+                var fullW = 0
+                val frame = synchronized(lock) {
+                    val img = latest
+                    if (img == null || img.timestamp == trackedAt) null  // screen unchanged
+                    else { trackedAt = img.timestamp; fullW = img.width; smallGray(img) }
+                }
+                if (frame != null && frame.size == t.w * t.h) {
+                    t.track(BaseTracker.prepare(frame, t.w, t.h))
+                    val f = fullW.toFloat() / t.w
+                    val s = t.scale; val ox = t.tx * f; val oy = t.ty * f; val lost = t.lost
+                    main.post { (marks as? MarksView)?.move(s, ox, oy, lost) }
+                }
+            }
+            onFrames.postDelayed(this, 160)
+        }
+    }
     private val io = Executors.newSingleThreadExecutor()
     private var busy = false
     private var inGame = true  // stays true without usage access (no way to tell)
@@ -173,8 +196,17 @@ class BubbleService : Service() {
             setOnImageAvailableListener({ r ->
                 val img = runCatching { r.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
                 synchronized(lock) { latest?.close(); latest = img }
-            }, Handler(frames.looper))
+            }, onFrames)
         }
+
+    /** RGBA_8888 frame -> the tracker's small gray frame; call holding [lock] (the frame is not closed). */
+    private fun smallGray(img: Image): IntArray {
+        val p = img.planes[0]; val buf = p.buffer; val rs = p.rowStride; val ps = p.pixelStride
+        return BaseTracker.smallGray(img.width, img.height) { x, y ->
+            val o = y * rs + x * ps
+            ((buf.get(o).toInt() and 255) shl 16) or ((buf.get(o + 1).toInt() and 255) shl 8) or (buf.get(o + 2).toInt() and 255)
+        }.first
+    }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -277,6 +309,10 @@ class BubbleService : Service() {
         bubble.visibility = View.VISIBLE
         if (img == null) { showPanel(WarRoomApi.Plan("Not ready", -1, "", "No screen frame yet. Wait a second and tap again.")); busy = false; return }
         val bmp = try { toBitmap(img) } finally { img.close() }
+        onFrames.post {  // the marks are drawn on this screenshot: the tracker follows it from here
+            val (g, h) = BaseTracker.smallGray(bmp.width, bmp.height) { x, y -> bmp.getPixel(x, y) }
+            tracker = BaseTracker(BaseTracker.prepare(g, BaseTracker.W, h), BaseTracker.W, h)
+        }
         val started = System.currentTimeMillis()
         val tick = object : Runnable {
             override fun run() {
@@ -288,7 +324,7 @@ class BubbleService : Service() {
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         io.execute {
             val plan = try {
-                val api = WarRoomApi(prefs.getString("baseUrl", "http://127.0.0.1:8000")!!)
+                val api = Link.api(this)
                 var draftAt = 0L
                 var weak: CharSequence = ""
                 val result = api.analyze(
@@ -307,6 +343,8 @@ class BubbleService : Service() {
                     "village" -> {
                         val hud = result.getJSONObject("hud")
                         prefs.edit().putString("hud", hud.toString()).putLong("hudAt", System.currentTimeMillis()).apply()
+                        WarRoomWidget.saveHud(this, hud)
+                        WarRoomWidget.render(this)
                         val tasks = prefs.getString("account", null)?.let { runCatching { JSONObject(it).optJSONArray("tasks") }.getOrNull() }
                         val p = WarRoomApi.formatVillage(hud, tasks)
                         WarRoomApi.Plan(p.title, p.stars, p.stats + " · read in $secs s" + offline, p.body)
@@ -323,8 +361,10 @@ class BubbleService : Service() {
                 WarRoomApi.Plan("War Room too slow", -1, "No answer in 5 minutes",
                     "The laptop is busy (is something else using the GPU?).\nClose other heavy apps on the laptop and tap the bubble again.")
             } catch (e: Exception) {
+                Link.forget()  // the next tap looks for a working address again (USB or internet)
                 WarRoomApi.Plan("Could not analyze", -1, e.message.orEmpty(),
-                    "Check on the laptop:\n• backend is running\n• phone is on USB and you ran:\n  adb reverse tcp:8000 tcp:8000")
+                    "Check on the laptop:\n• start.bat is running (backend + internet tunnel)\n" +
+                        "• paired once: phone on USB, open the ClashForge app\n• on USB: adb reverse tcp:8000 tcp:8000")
             }
             main.post {
                 main.removeCallbacks(tick); bubble.textSize = 24f; bubble.text = if (online) "⚔" else "!"
@@ -337,7 +377,7 @@ class BubbleService : Service() {
         if (weak.isEmpty()) body else android.text.SpannableStringBuilder(weak).append('\n').append(body)
 
     /** Entry arrow + threat rings over the base. Touches pass through to the game.
-     *  shortcut: drawn where the base was at the tap; panning or zooming the game moves the base, not the marks. */
+     *  Dragging or zooming the game moves the marks with the base ([BaseTracker]); hidden while the base is not found. */
     private fun showMarks(m: JSONObject) {
         removeMarks()
         if (!inGame) return
@@ -352,11 +392,14 @@ class BubbleService : Service() {
         }
         wm.addView(v, lp)
         marks = v
-        main.postDelayed(clearMarks, 180_000)  // stale after a few minutes (next base, attack started)
+        onFrames.post(trackLoop)
+        main.postDelayed(clearMarks, 240_000)  // stale after the attack (30 s scouting + 3 min battle)
     }
 
     private fun removeMarks() {
         main.removeCallbacks(clearMarks)
+        onFrames.removeCallbacks(trackLoop)
+        tracker = null
         marks?.let { runCatching { wm.removeView(it) } }
         marks = null
     }
@@ -371,15 +414,22 @@ class BubbleService : Service() {
             typeface = font(); setShadowLayer(4f, 0f, 1f, Color.BLACK)
         }
         private val at = IntArray(2)
+        private var s = 1f; private var ox = 0f; private var oy = 0f  // where the base moved since the tap
+
+        fun move(scale: Float, dx: Float, dy: Float, lost: Boolean) {
+            s = scale; ox = dx; oy = dy
+            alpha = if (lost) 0f else 1f  // base not found (left it, menu open): no marks in the wrong place
+            invalidate()
+        }
 
         override fun onDraw(c: android.graphics.Canvas) {
             getLocationOnScreen(at)  // screenshot fractions are of the whole screen; this view may sit lower
-            fun px(o: JSONObject) = o.optDouble("x").toFloat() * sw - at[0] to o.optDouble("y").toFloat() * sh - at[1]
+            fun px(o: JSONObject) = o.optDouble("x").toFloat() * sw * s + ox - at[0] to o.optDouble("y").toFloat() * sh * s + oy - at[1]
             val threats = m.optJSONArray("threats")
             if (threats != null) for (i in 0 until threats.length()) {
                 val t = threats.getJSONObject(i); val (x, y) = px(t)
-                ring.color = RED; c.drawCircle(x, y, dp(20).toFloat(), ring)
-                c.drawText(t.optString("name"), x, y + dp(34), text)
+                ring.color = RED; c.drawCircle(x, y, dp(20) * s, ring)
+                c.drawText(t.optString("name"), x, y + dp(34) * s, text)
             }
             val e = m.optJSONObject("entry") ?: return
             val (ex, ey) = px(e)

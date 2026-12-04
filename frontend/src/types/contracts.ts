@@ -322,3 +322,70 @@ export interface VillagePlanResponse {
   summary: string;
   created_at: string;
 }
+
+/* ==================== Linked Account & Reviews (shared with the mobile app) ==================== */
+
+export interface ProgressGroup {
+  level: number;
+  max: number;
+  pct: number;
+  items: { name: string; level: number; max: number }[];
+}
+
+/** GET /api/v1/player/{tag}: the official API profile, trimmed by the backend. */
+export interface PlayerAccount {
+  tag: string;
+  name: string;
+  town_hall: number;
+  exp_level: number;
+  trophies: number;
+  best_trophies: number;
+  war_stars: number;
+  league?: string | null;
+  clan?: string | null;
+  clan_tag?: string | null;
+  role?: string | null;
+  progress: { level: number; max: number; pct: number };
+  groups: Record<'heroes' | 'pets' | 'troops' | 'spells' | 'sieges' | 'equipment', ProgressGroup>;
+  tasks: string[];
+}
+
+/** GET /api/v1/player/{tag}/war */
+export interface PlayerWar {
+  state: string; // noClan | private | notInWar | preparation | inWar | warEnded
+  opponent?: string | null;
+  in_war?: boolean;
+  attacks_left?: number;
+  hours_left?: number | null;
+  team_size?: number | null;
+  my_attacks?: { stars: number; destruction: number; defender: string; defender_th?: number | null }[];
+}
+
+/** GET /api/v1/village/hud: what the phone bubble last read from the home village (null before the first tap). */
+export interface VillageHudRecord {
+  upload_id: string;
+  gold: number;
+  elixir: number;
+  dark_elixir: number;
+  gems: number;
+  builders_free: number;
+  builders_total: number;
+  created_at: string;
+}
+
+/** GET /api/v1/battle/reviews: the Critic's review of a finished attack. */
+export interface AttackReviewRecord {
+  review_id: string;
+  upload_id: string;
+  plan_run_id?: string | null;
+  plan_name?: string | null;
+  plan_expected_stars?: number | null; // what the War Room's plan predicted (plan vs. actual)
+  plan_expected_pct?: number | null;
+  is_attack_result: boolean;
+  stars: number;
+  destruction_pct: number;
+  good_points: string[];
+  mistakes: string[];
+  next_time: string[];
+  created_at: string;
+}

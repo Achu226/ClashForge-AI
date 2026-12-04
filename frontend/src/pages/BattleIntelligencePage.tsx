@@ -1,3 +1,4 @@
+import { AttackReviewsPanel } from '../components/battle/AttackReviewsPanel';
 import { BattleConfigPanel } from '../components/battle/BattleConfigPanel';
 import { FinalBlueprintSection } from '../components/battle/FinalBlueprintSection';
 import { MultiAgentWarRoomRail } from '../components/battle/MultiAgentWarRoomRail';
@@ -61,6 +62,8 @@ export function BattleIntelligencePage() {
 
       {/* Dedicated Final Attack Blueprint Section */}
       {analysis && <FinalBlueprintSection analysis={analysis} />}
+
+      <AttackReviewsPanel />
     </div>
   );
 }

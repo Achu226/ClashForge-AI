@@ -27,9 +27,18 @@ class AttackReview(BaseModel):
     next_time: list[str] = Field(default_factory=list, max_length=3)
 
 
+class VillageHudRecord(VillageHud):
+    """The latest bubble reading of the home village, kept so the web dashboard can show it too."""
+
+    upload_id: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class AttackReviewRecord(AttackReview):
     review_id: str
     upload_id: str
     plan_run_id: str | None = None
     plan_name: str | None = None
+    plan_expected_stars: int | None = None  # what the War Room's plan predicted, for plan vs. actual
+    plan_expected_pct: int | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

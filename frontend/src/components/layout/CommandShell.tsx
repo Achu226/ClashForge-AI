@@ -52,6 +52,14 @@ const BUILDING_NAV = [
     accent: 'from-fuchsia-500/25 to-purple-900/25 border-fuchsia-400/60',
   },
   {
+    to: '/account',
+    label: "Chief's Hall",
+    subtitle: 'Account & Clan War',
+    short: 'Account',
+    Building: TownHallBuildingSvg,
+    accent: 'from-yellow-500/25 to-amber-900/25 border-yellow-400/60',
+  },
+  {
     to: '/monitor',
     label: 'Watchtower',
     subtitle: 'Realm Telemetry',

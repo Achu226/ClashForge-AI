@@ -65,8 +65,10 @@ _MAX_CHARS = 500  # longest good field seen live: 439 chars; a live Critic once 
 _MAX_TOKENS = 1500  # backstop: good runs use at most ~700 output tokens (~14 s)
 _log = logging.getLogger("uvicorn.error")  # shows in the uvicorn console/log
 _HUD_PROMPT = ("Two crops of a Clash of Clans home screen. Image 1: the resource bars, top to bottom: gold, elixir (pink), "
-               "dark elixir (black), gems (green); spaces separate thousands. Image 2: the builder hut counter, written "
-               "free/total under the builder's face (the first counter, ignore the second). Copy the digits exactly.")
+               "dark elixir (black), gems (green); spaces separate thousands. Image 2: the builder counter under the smiling "
+               "brown-haired builder's face, written free/total, e.g. 5/6 means builders_free 5, builders_total 6. "
+               "A second counter may sit to its right (a blond builder with a potion, the apprentice): ignore it; "
+               "both builder numbers come from the left counter. Copy the digits exactly.")
 _REVIEW_PROMPT = (
     "You are the Critic of the Clash of Clans War Room, reviewing a finished attack from this screenshot.\n"
     "is_attack_result: true only if the screen is the end-of-battle summary (stars earned, percent destroyed, "

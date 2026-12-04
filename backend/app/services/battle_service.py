@@ -1,6 +1,7 @@
 """Battle Intelligence domain service."""
 
 import asyncio
+import time
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -21,7 +22,7 @@ from app.schemas.battle import (
     BattleHistoryItem,
     TacticianPlan,
 )
-from app.schemas.screen import AttackReviewRecord
+from app.schemas.screen import AttackReviewRecord, VillageHudRecord
 from app.services.ws_manager import TraceWebSocketManager
 from app.utils.image_validator import validate_and_save_image_bytes, validate_and_save_upload
 
@@ -127,7 +128,10 @@ class BattleService:
         """One bubble tap: what is on the screen decides the job (stage = village, review, other, or plan + done)."""
         shot = self.get_screenshot_meta(request.upload_id)
         if await asyncio.to_thread(is_home_village, shot.stored_path):
-            yield {"stage": "village", "hud": await self.ai_service.read_village_hud(shot.stored_path)}
+            hud = await self.ai_service.read_village_hud(shot.stored_path)
+            self.repo.save_hud(VillageHudRecord(**hud.model_dump(), upload_id=shot.upload_id))
+            await self.ws.notify("hud")
+            yield {"stage": "village", "hud": hud}
             return
         defenses = await self.ai_service.detect_defenses(shot.stored_path)  # cached: the Scout reuses it
         if defenses is not None and len(defenses) < MIN_BASE_DEFENSES:  # not a base: maybe an attack result
@@ -147,8 +151,11 @@ class BattleService:
                 return
             record = AttackReviewRecord(**review.model_dump(), review_id=f"rev_{uuid4().hex[:10]}",
                                         upload_id=shot.upload_id, plan_run_id=last.run_id if last else None,
-                                        plan_name=plan["strategy"] if plan else None)
+                                        plan_name=plan["strategy"] if plan else None,
+                                        plan_expected_stars=s.expected_stars if last else None,
+                                        plan_expected_pct=s.expected_destruction_pct if last else None)
             self.repo.save_review(record)
+            await self.ws.notify("review")
             yield {"stage": "review", "review": record}
             return
         if defenses:  # ~1 s after the tap: the phone draws the entry arrow and threat rings before the plan
@@ -174,11 +181,16 @@ class BattleService:
 
         graph = build_battle_graph(self.ai_service, trace_callback=self.ws.emit)
         final_state: dict = {"run_id": active_run_id, "request": request, "screenshot": screenshot}
+        agent_times: dict[str, float] = {}
+        last = time.perf_counter()
         async for update in graph.astream(final_state, stream_mode="updates"):
+            now = time.perf_counter()  # nodes run one after another: the gap since the last update is this node's time
             for node, values in update.items():
+                agent_times[node] = round(now - last, 2)
                 final_state.update(values or {})
                 if node == "battle_tactician":
                     yield values["tactician_plan"]
+            last = time.perf_counter()  # the phone's draft send is not agent time
 
         is_mock = bool(final_state.get("is_mock", self.ai_service.config.mode == "mock"))
         demo_banner = (
@@ -197,8 +209,10 @@ class BattleService:
             tactician_plan=final_state["tactician_plan"],
             critique_report=final_state["critique_report"],
             final_blueprint=final_state["final_blueprint"],
+            agent_times=agent_times,
         )
         self.repo.save_battle_run(response)
+        await self.ws.notify("battle")
         yield response
 
     def get_run(self, run_id: str) -> BattleAnalysisResponse:

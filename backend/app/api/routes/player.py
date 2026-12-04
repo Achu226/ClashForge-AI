@@ -8,10 +8,13 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.api.deps import get_repository
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.db.database import WarRoomRepository
+from app.services.ws_manager import ws_manager
 
 router = APIRouter(prefix="/api/v1/player", tags=["player"])
 
@@ -42,18 +45,29 @@ async def _get(path: str) -> dict[str, Any]:
     if not tokens:
         raise AppError(503, "COC_API_TOKEN_MISSING",
                        "Account link is off: add COC_API_TOKEN to .env (key from developer.clashofclans.com).")
-    # IPv4 only: the key is locked to the IPv4 address; over IPv6 this ISP exits from a different one.
-    ipv4 = transport or httpx.AsyncHTTPTransport(local_address="0.0.0.0")
-    async with httpx.AsyncClient(base_url=settings.coc_api_url, timeout=15.0, transport=ipv4) as client:
-        for token in tokens:
-            try:
-                resp = await client.get(path, headers={"Authorization": f"Bearer {token}"})
-            except httpx.HTTPError as exc:
-                raise AppError(502, "COC_API_UNREACHABLE", f"Could not reach the Clash of Clans API: {exc}") from exc
-            is_json = resp.headers.get("content-type", "").startswith("application/json")
-            reason = resp.json().get("reason", "") if is_json and resp.status_code != 200 else ""
-            if reason != "accessDenied.invalidIp":
-                break
+    # IPv4 first (home Wi-Fi: one fixed IP, IPv6 exits elsewhere), then IPv6. Phone hotspots (carrier NAT) reach
+    # Supercell from a changing IPv4 that differs from what IP-lookup sites show, while over IPv6 the key worked.
+    routes = [transport] if transport else [httpx.AsyncHTTPTransport(local_address="0.0.0.0"),
+                                            httpx.AsyncHTTPTransport(local_address="::")]
+    resp: httpx.Response | None = None
+    reason, error = "", None
+    for route in routes:
+        async with httpx.AsyncClient(base_url=settings.coc_api_url, timeout=15.0, transport=route) as client:
+            for token in tokens:
+                try:
+                    r = await client.get(path, headers={"Authorization": f"Bearer {token}"})
+                except httpx.HTTPError as exc:
+                    error = exc
+                    break  # this route does not work here (e.g. no IPv6 on this network): try the next one
+                resp = r
+                is_json = r.headers.get("content-type", "").startswith("application/json")
+                reason = r.json().get("reason", "") if is_json and r.status_code != 200 else ""
+                if reason != "accessDenied.invalidIp":
+                    break
+        if resp is not None and reason != "accessDenied.invalidIp":
+            break
+    if resp is None:
+        raise AppError(502, "COC_API_UNREACHABLE", f"Could not reach the Clash of Clans API: {error}") from error
     if resp.status_code == 200:
         return resp.json()
     if resp.status_code == 404:
@@ -115,10 +129,26 @@ def _parse_time(value: str | None) -> datetime | None:
     return datetime.strptime(value, "%Y%m%dT%H%M%S.%fZ").replace(tzinfo=timezone.utc) if value else None
 
 
+@router.get("")
+async def list_linked_accounts(repo: WarRoomRepository = Depends(get_repository)) -> list[dict[str, Any]]:
+    """Every account linked on the phone or the website, last refreshed first (saved copies, no API call)."""
+    return repo.list_accounts()
+
+
 @router.get("/{tag}")
-async def get_player(tag: str) -> dict[str, Any]:
-    """The linked account: profile, progress per category and suggested next upgrades."""
-    return summarize(await _get(f"/players/{quote(_tag(tag))}"))
+async def get_player(tag: str, repo: WarRoomRepository = Depends(get_repository)) -> dict[str, Any]:
+    """The linked account: profile, progress per category and suggested next upgrades. Also saves it as linked."""
+    account = summarize(await _get(f"/players/{quote(_tag(tag))}"))
+    repo.save_account(account)
+    await ws_manager.notify("accounts")
+    return account
+
+
+@router.delete("/{tag}", status_code=204)
+async def unlink_account(tag: str, repo: WarRoomRepository = Depends(get_repository)) -> None:
+    """Unlink on every device: the phone and the website both read the backend's list."""
+    repo.delete_account(_tag(tag))
+    await ws_manager.notify("accounts")
 
 
 @router.get("/{tag}/war")

@@ -1,4 +1,5 @@
 import { AgentTraceFeed, ErrorAlert } from '../components/shared/StatusIndicators';
+import { VillageHudPanel } from '../components/village/VillageHudPanel';
 import { VillagePlanView } from '../components/village/VillagePlanView';
 import { VillageProfilePanel } from '../components/village/VillageProfilePanel';
 import { useVillageRoom } from '../hooks/useVillageRoom';
@@ -28,6 +29,8 @@ export function VillageIntelligencePage() {
   return (
     <div className="space-y-5">
       {error && <ErrorAlert message={error} />}
+
+      <VillageHudPanel />
 
       {profile && (
         <VillageProfilePanel

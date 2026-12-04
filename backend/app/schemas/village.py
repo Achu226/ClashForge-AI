@@ -160,4 +160,5 @@ class VillagePlanResponse(BaseModel):
     claim_audit: list[VillageClaimVerification] = Field(default_factory=list)
     confidence_level: ConfidenceLevel
     summary: str
+    agent_times: dict[str, float] = Field(default_factory=dict, description="Seconds each agent took, by agent.")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

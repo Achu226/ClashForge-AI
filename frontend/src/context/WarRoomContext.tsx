@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fetchAIStatus, fetchHealth } from '../services/apiClient';
 import { fetchBattleHistory } from '../services/battleApi';
 import { fetchVillageHistory, fetchVillageProfile } from '../services/villageApi';
+import { useLiveChange } from '../hooks/useLiveChange';
 import type {
   AgentRole,
   AgentTraceEvent,
@@ -127,6 +128,8 @@ export function WarRoomProvider({ children }: { children: ReactNode }) {
       recordError('Battle History', msg);
     }
   }, [recordError]);
+
+  useLiveChange('battle', () => void refreshBattleHistory()); // a plan from the phone bubble shows at once
 
   const refreshVillageState = useCallback(async () => {
     try {

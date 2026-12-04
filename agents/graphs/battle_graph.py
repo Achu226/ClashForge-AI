@@ -7,7 +7,7 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from agents.graphs.army_rules import army_limits, army_violations, fit_army
+from agents.graphs.army_rules import army_limits, army_violations, complete_plan, fit_army, locked_mentions
 from agents.prompts.system_prompts import (
     CRITIC_SYSTEM_PROMPT,
     SCOUT_SYSTEM_PROMPT,
@@ -211,8 +211,10 @@ def build_battle_graph(
         # LLM proposes units and roles; code computes legal, full counts (small models cannot add up housing,
         # and a retry cost ~10 s and still failed in live runs).
         fixed, fixes = fit_army(plan.primary_strategy, req.attacker_town_hall, req.available_heroes)
-        plan = plan.model_copy(update={"primary_strategy": fixed})
         check = "army check passed" if not fixes else f"army fixed by code: {fixes[-1]}"
+        fixed, completed = complete_plan(fixed, req.available_heroes)
+        fixes = completed + fixes  # the army note stays last: the Chief shows it as the headline adjustment
+        plan = plan.model_copy(update={"primary_strategy": fixed})
         await _emit(
             trace_callback,
             run_id,
@@ -285,8 +287,14 @@ def build_battle_graph(
         # Deterministic Chief Reviewer audit checks
         available_set = {h.strip().lower() for h in req.available_heroes}
         approved = plan.primary_strategy.model_copy(deep=True)
-        adjustments_applied = list(critique.recommended_adjustments)
         claim_audit: list[ClaimVerification] = []
+        adjustments_applied = []
+        for note in critique.recommended_adjustments:  # live run: "Add Freeze Spell" for a TH5 attacker
+            if locked := locked_mentions(note, req.attacker_town_hall, req.available_heroes):
+                claim_audit.append(ClaimVerification(source_agent="critic", claim=note, verdict="rejected",
+                                                     reason=f"Not available to this attacker: {', '.join(locked)}."))
+            else:
+                adjustments_applied.append(note)
 
         # 1. Verify Scout claims vs evidence confidence
         low_conf_defenses = [d.name for d in scout.defenses if d.confidence < 0.65]

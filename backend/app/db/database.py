@@ -5,7 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from app.schemas.battle import BaseScreenshotMeta, BattleAnalysisResponse, BattleHistoryItem
-from app.schemas.screen import AttackReviewRecord
+from app.schemas.screen import AttackReviewRecord, VillageHudRecord
 from app.schemas.village import (
     BuilderSlot,
     HeroStatus,
@@ -195,6 +195,18 @@ class WarRoomRepository:
                     created_at TEXT NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS linked_accounts (
+                    tag TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS village_huds (
+                    upload_id TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS village_runs (
                     run_id TEXT PRIMARY KEY,
                     profile_id TEXT NOT NULL,
@@ -316,9 +328,13 @@ class WarRoomRepository:
         ]
 
     def latest_battle_run(self) -> BattleAnalysisResponse | None:
+        runs = self.recent_battle_runs(1)
+        return runs[0] if runs else None
+
+    def recent_battle_runs(self, limit: int = 20) -> list[BattleAnalysisResponse]:
         with self._connect() as conn:
-            row = conn.execute("SELECT payload_json FROM battle_runs ORDER BY created_at DESC LIMIT 1").fetchone()
-        return BattleAnalysisResponse.model_validate_json(row["payload_json"]) if row else None
+            rows = conn.execute("SELECT payload_json FROM battle_runs ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+        return [BattleAnalysisResponse.model_validate_json(r["payload_json"]) for r in rows]
 
     def save_review(self, review: AttackReviewRecord) -> None:
         with self._connect() as conn:
@@ -333,6 +349,43 @@ class WarRoomRepository:
                 "SELECT payload_json FROM attack_reviews ORDER BY created_at DESC LIMIT ?", (limit,)
             ).fetchall()
         return [AttackReviewRecord.model_validate_json(r["payload_json"]) for r in rows]
+
+    def save_hud(self, hud: VillageHudRecord) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO village_huds (upload_id, payload_json, created_at) VALUES (?, ?, ?)",
+                (hud.upload_id, hud.model_dump_json(), hud.created_at.isoformat()),
+            )
+
+    def list_huds(self, limit: int = 100) -> list[VillageHudRecord]:
+        """Recent readings, oldest first (for the resource history chart)."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT payload_json FROM village_huds ORDER BY created_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [VillageHudRecord.model_validate_json(r["payload_json"]) for r in reversed(rows)]
+
+    def save_account(self, account: dict) -> None:
+        """Linked account summary (the backend's /player answer), shared by the phone and the website."""
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO linked_accounts (tag, payload_json, updated_at) VALUES (?, ?, datetime('now'))",
+                (account["tag"], json.dumps(account)),
+            )
+
+    def list_accounts(self) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT payload_json FROM linked_accounts ORDER BY updated_at DESC").fetchall()
+        return [json.loads(r["payload_json"]) for r in rows]
+
+    def delete_account(self, tag: str) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM linked_accounts WHERE tag = ?", (tag,))
+
+    def latest_hud(self) -> VillageHudRecord | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT payload_json FROM village_huds ORDER BY created_at DESC LIMIT 1").fetchone()
+        return VillageHudRecord.model_validate_json(row["payload_json"]) if row else None
 
     def get_or_seed_village_profile(self, profile_id: str = "default") -> VillageProfile:
         """Return stored village profile or seed an empty one on first access."""

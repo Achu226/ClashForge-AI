@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_village_service
+from app.schemas.screen import VillageHudRecord
 from app.schemas.village import VillagePlanResponse, VillageProfile
 from app.services.village_service import VillageService
 
@@ -34,6 +35,21 @@ async def load_example_village_profile(
 ) -> VillageProfile:
     """Overwrite the profile with an EXAMPLE TH15 village (made-up data, for demos)."""
     return service.load_example_profile(profile_id=profile_id)
+
+
+@router.get("/hud", response_model=VillageHudRecord | None)
+async def get_village_hud(service: VillageService = Depends(get_village_service)) -> VillageHudRecord | None:
+    """Builders and resources from the phone bubble's last home-village tap (null if it never read one)."""
+    return service.latest_hud()
+
+
+@router.get("/hud/history", response_model=list[VillageHudRecord])
+async def get_village_hud_history(
+    limit: int = Query(default=100, ge=1, le=500),
+    service: VillageService = Depends(get_village_service),
+) -> list[VillageHudRecord]:
+    """Every saved reading, oldest first: the resource history chart."""
+    return service.repo.list_huds(limit)
 
 
 @router.post("/analyze", response_model=VillagePlanResponse)

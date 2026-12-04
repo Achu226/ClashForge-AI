@@ -2,7 +2,7 @@
 
 import asyncio
 
-from agents.graphs.army_rules import army_violations, spell_capacity, troop_capacity
+from agents.graphs.army_rules import army_violations, complete_plan, locked_mentions, spell_capacity, troop_capacity
 from agents.graphs.battle_graph import build_battle_graph
 from app.ai.detector import to_defenses
 from app.ai.mock_service import MockAIService
@@ -183,3 +183,28 @@ def test_attack_marks_point_at_the_weakest_side_and_ring_threats() -> None:
     assert all(0 <= t["x"] <= 1 and 0 <= t["y"] <= 1 for t in marks["threats"])
     assert quick_scout(defs).key_vulnerabilities[0] == "Fewest defenses at 9 o'clock / West (1)"  # same side
     assert attack_marks([d("Cannon", "3 o'clock / East", None)], 960, 540) is None  # no boxes, nothing to draw
+
+
+def test_every_hero_gets_a_role_and_stars_match_destruction() -> None:
+    # Live TH17 run: 5 heroes available, 1 hero role, "1 star at 95%".
+    live = AttackStrategy.model_validate({**LIVE_BAD_ARMY, "hero_roles": ["Grand Warden: split push"],
+                                          "expected_stars": 1, "expected_destruction_pct": 95})
+    heroes = ["Barbarian King", "Archer Queen", "grand warden", "Royal Champion", "Minion Prince"]
+    fixed, notes = complete_plan(live, heroes)
+    assert [r.split(":")[0] for r in fixed.hero_roles] == [
+        "Grand Warden", "Barbarian King", "Archer Queen", "Royal Champion", "Minion Prince"]
+    assert (fixed.expected_stars, fixed.expected_destruction_pct) == (2, 95) and len(notes) == 2
+    for (stars, pct), want in {(3, 80): (3, 100), (1, 100): (3, 100), (2, 40): (1, 40), (2, 70): (2, 70)}.items():
+        s = AttackStrategy.model_validate({**LIVE_BAD_ARMY, "expected_stars": stars, "expected_destruction_pct": pct})
+        out, _ = complete_plan(s, [])
+        assert (out.expected_stars, out.expected_destruction_pct) == want
+    assert complete_plan(fixed, heroes)[1] == []  # nothing left to fix
+
+
+def test_critic_notes_naming_locked_units_are_caught() -> None:
+    # Live TH5 run: the Critic suggested a Freeze Spell (TH9) and the Royal Champion.
+    assert locked_mentions("Add Freeze Spell to protect Queen", 5, ["Barbarian King"]) == ["Freeze Spell", "Archer Queen"]
+    assert locked_mentions("Assign Royal Champion to activate walls", 13, ["Royal Champion"]) == []
+    assert locked_mentions("Drop Apprentice Warden behind the Golems", 13, []) == []
+    assert locked_mentions("Baby Dragons on the left", 8, []) == ["Baby Dragon"]
+    assert locked_mentions("Funnel with Giants, then Rage the Wizards", 7, []) == []

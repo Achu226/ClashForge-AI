@@ -95,3 +95,17 @@ def test_no_token_means_link_off(client: TestClient, monkeypatch: pytest.MonkeyP
     get_settings.cache_clear()
     r = client.get("/api/v1/player/2PP")
     assert r.status_code == 503 and r.json()["code"] == "COC_API_TOKEN_MISSING"
+
+
+def test_linked_accounts_are_shared_by_phone_and_web(client: TestClient, coc_api) -> None:
+    assert client.get("/api/v1/player").json() == []
+    with client.websocket_connect("/ws/live") as live:
+        client.get("/api/v1/player/2pp")  # linking on one device...
+        assert live.receive_json() == {"type": "accounts"}
+        linked = client.get("/api/v1/player").json()  # ...shows on the other, without an API call
+        assert [a["tag"] for a in linked] == ["#2PP"] and linked[0]["town_hall"] == 17
+        assert client.delete("/api/v1/player/%232PP").status_code == 204
+        assert live.receive_json() == {"type": "accounts"}
+    assert client.get("/api/v1/player").json() == []
+    assert client.get("/api/v1/player/BADIP").status_code == 403
+    assert client.get("/api/v1/player").json() == []  # a failed link saves nothing

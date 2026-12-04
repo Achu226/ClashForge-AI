@@ -139,6 +139,17 @@ def army_violations(strategy: AttackStrategy, th: int, available_heroes: list[st
     return problems
 
 
+def locked_mentions(text: str, th: int, available_heroes: list[str]) -> list[str]:
+    """Troops, spells and heroes named in free text (a Critic note) that this attacker cannot use."""
+    t = text.lower()
+    out = [n for n, req in TROOP_TH.items() if req > th and re.search(rf"\b{re.escape(n.lower())}s?\b", t)]
+    out += [f"{n} Spell" for n, req in SPELL_TH.items() if req > th and re.search(rf"\b{n.lower()}\b", t)]
+    have = {_key(h) for h in available_heroes}
+    t = t.replace("apprentice warden", "")  # a troop, not the hero
+    out += [h for h in HEROES if _key(h) not in have and re.search(rf"\b{h.split()[-1].lower()}\b", t)]
+    return out
+
+
 def _fit(slots: list, housing: dict[str, int], table: dict[str, str], cap: int, unlock: dict[str, int], th: int) -> list:
     """Scale slot counts so total housing fills `cap` as closely as possible, keeping the LLM's mix."""
     kept = {}
@@ -167,6 +178,34 @@ def _fit(slots: list, housing: dict[str, int], table: dict[str, str], cap: int, 
         free = cap - sum(housing[x.name] * x.count for x in out)
         s.count += free // housing[s.name]
     return out
+
+
+def complete_plan(strategy: AttackStrategy, available_heroes: list[str]) -> tuple[AttackStrategy, list[str]]:
+    """Every available hero gets a role, and stars agree with destruction (3 stars only at 100%, 2 need 50%+).
+
+    Live run: TH17 with 5 heroes got 1 hero role and "1 star at 95%" (95% always takes the Town Hall: 2 stars).
+    """
+    fixed = strategy.model_copy(deep=True)
+    notes: list[str] = []
+    used = {h for role in fixed.hero_roles for k, h in _HEROES.items() if k in _key(role)}
+    missing = [h for h in dict.fromkeys(_lookup(n, _HEROES) for n in available_heroes) if h and h not in used]
+    if missing:
+        fixed.hero_roles += [f"{h}: deploy behind the main push (no role was planned for this hero)" for h in missing]
+        notes.append(f"Added roles for unused heroes: {', '.join(missing)}.")
+    stars, pct = fixed.expected_stars, fixed.expected_destruction_pct
+    if pct == 100:
+        stars = 3
+    elif stars == 3:
+        pct = 100
+    elif stars == 2 and pct < 50:
+        stars = 1
+    elif stars == 1 and pct >= 90:
+        stars = 2
+    if (stars, pct) != (fixed.expected_stars, fixed.expected_destruction_pct):
+        notes.append(f"Projection {fixed.expected_stars} star(s) at {fixed.expected_destruction_pct}% is impossible; "
+                     f"corrected to {stars} star(s) at {pct}%.")
+        fixed.expected_stars, fixed.expected_destruction_pct = stars, pct
+    return fixed, notes
 
 
 def fit_army(strategy: AttackStrategy, th: int, available_heroes: list[str]) -> tuple[AttackStrategy, list[str]]:

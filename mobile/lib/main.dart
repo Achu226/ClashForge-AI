@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -82,9 +81,16 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
   Map<String, dynamic>? _acc; // linked account, saved on the phone
   Map<String, dynamic>? _war;
   bool _linking = false;
+  bool _viaInternet = false; // last War Room call went through the internet tunnel
   String _accNote = '';
   bool _reminders = false;
-  int _tab = 0; // 0 village, 1 attacks, 2 bubble
+  int _tab = 0; // 0 village, 1 bases, 2 attacks, 3 bubble, 4 agents
+  int? _baseTh; // Town Hall shown on the Bases tab (null = the account's)
+  List<dynamic>? _bases; // downloaded layouts with the AI's pros/cons, all Town Halls
+  String _basesNote = '';
+  final Map<String, Future<Uint8List>> _pics = {}; // layout picture by path, fetched once
+  List<dynamic>? _agents;
+  String _agentsNote = '';
   Map<String, dynamic> _accounts = {}; // every linked account: tag -> account
   bool _adding = false; // showing the "add another account" form
   Map<String, dynamic>? _hud; // builders + resources the bubble read from the village screen
@@ -148,27 +154,53 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
     });
     _scrollToTownHall();
     await _checkBackend();
-    if (_tag != null && _online == true) _refreshAccount(_tag!);
+    if (_online != true) return;
+    _channel.invokeMethod('refreshWidget'); // home-screen widget: latest village reading and war
+    final switched = await _syncAccounts();
+    if (!switched && _tag != null) _refreshAccount(_tag!);
+  }
+
+  /// Adds accounts linked on the website (the backend keeps one shared list). True if it chose the current account.
+  Future<bool> _syncAccounts() async {
+    try {
+      final add = {
+        for (final a in (await _getList('/api/v1/player')).cast<Map<String, dynamic>>())
+          if (!_accounts.containsKey(a['tag'])) a['tag'] as String: a
+      };
+      if (add.isEmpty || !mounted) return false;
+      await _channel.invokeMethod('mergeAccounts', {'accounts': jsonEncode(add)});
+      setState(() => _accounts.addAll(add));
+      if (_acc != null) return false;
+      await _switchAccount(add.keys.first); // nothing linked on the phone yet: use the website's newest
+      return true;
+    } catch (_) {
+      return false; // older backend or offline: the phone's own list still works
+    }
   }
 
   void _scrollToTownHall() => WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_thScroll.hasClients) _thScroll.jumpTo(((_th - 3) * 56.0).clamp(0, _thScroll.position.maxScrollExtent));
       });
 
-  String get _base => _url.text.trim().replaceAll(RegExp(r'/+$'), '');
+  /// One War Room call through the phone's link: USB when plugged in, else the internet tunnel with its key.
+  /// Returns the decoded body; throws the backend's own error message.
+  Future<dynamic> _call(String method, String path) async {
+    final Map r;
+    try {
+      r = await _channel.invokeMethod('http', {'method': method, 'path': path}).timeout(const Duration(seconds: 60)) as Map;
+    } on PlatformException catch (e) {
+      throw Exception(e.message ?? 'War Room not reachable');
+    }
+    _viaInternet = r['internet'] == true;
+    final text = r['body'] as String;
+    final body = text.isEmpty ? null : jsonDecode(text);
+    final code = r['code'] as int;
+    if (code < 200 || code > 299) throw Exception((body is Map ? body['message'] ?? body['detail'] : null) ?? 'HTTP $code');
+    return body;
+  }
 
   /// GET from the War Room backend; throws the backend's own error message.
-  Future<Map<String, dynamic>> _get(String path) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
-    try {
-      final res = await (await client.getUrl(Uri.parse('$_base$path'))).close().timeout(const Duration(seconds: 30));
-      final body = jsonDecode(await res.transform(utf8.decoder).join()) as Map<String, dynamic>;
-      if (res.statusCode != 200) throw Exception(body['message'] ?? 'HTTP ${res.statusCode}');
-      return body;
-    } finally {
-      client.close(force: true);
-    }
-  }
+  Future<Map<String, dynamic>> _get(String path) async => (await _call('GET', path)) as Map<String, dynamic>;
 
   /// Fetch the account, save it on the phone, and fill Town Hall + heroes from it.
   Future<void> _refreshAccount(String tag) async {
@@ -209,6 +241,14 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
   }
 
   Future<void> _unlink() async {
+    final gone = _tag;
+    if (gone != null) {
+      try { // unlink on the website too
+        await _call('DELETE', '/api/v1/player/${Uri.encodeComponent(gone)}');
+      } catch (_) {
+        // backend offline: the phone still unlinks
+      }
+    }
     await _channel.invokeMethod('unlink'); // the next linked account (if any) becomes current
     setState(() {
       _accounts.remove(_tag);
@@ -244,17 +284,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
     if (_online == true) await _refreshAccount(tag);
   }
 
-  Future<List<dynamic>> _getList(String path) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
-    try {
-      final res = await (await client.getUrl(Uri.parse('$_base$path'))).close().timeout(const Duration(seconds: 15));
-      final body = jsonDecode(await res.transform(utf8.decoder).join());
-      if (res.statusCode != 200) throw Exception((body as Map)['message'] ?? 'HTTP ${res.statusCode}');
-      return body as List<dynamic>;
-    } finally {
-      client.close(force: true);
-    }
-  }
+  Future<List<dynamic>> _getList(String path) async => (await _call('GET', path)) as List<dynamic>;
 
   Future<void> _loadHistory() async {
     setState(() => _historyNote = 'Loading…');
@@ -294,17 +324,14 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
     });
     bool ok = false;
     String note;
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+    await _channel.invokeMethod('saveSettings', _settings()); // the link reads the USB address from the settings
     try {
-      final req = await client.getUrl(Uri.parse('${_url.text.trim().replaceAll(RegExp(r'/+$'), '')}/health'));
-      final res = await req.close().timeout(const Duration(seconds: 6));
-      final body = jsonDecode(await res.transform(utf8.decoder).join()) as Map<String, dynamic>;
-      ok = res.statusCode == 200 && body['ai_provider_ready'] == true;
-      note = ok ? 'Online · 5 agents ready' : 'Backend up, AI not ready';
+      final body = await _get('/health');
+      ok = body['ai_provider_ready'] == true;
+      final via = _viaInternet ? 'via internet' : 'via USB';
+      note = ok ? 'Online $via · 5 agents ready' : 'Backend up $via, AI not ready';
     } catch (_) {
-      note = 'Offline · plug in USB and run adb reverse';
-    } finally {
-      client.close(force: true);
+      note = 'Offline · start.bat on the laptop, then USB or internet';
     }
     if (!mounted) return;
     setState(() {
@@ -346,11 +373,13 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
               const SizedBox(height: 10),
               _BackendBar(online: _online, note: _backendNote, onRetry: _checkBackend),
               for (final panel in switch (_tab) {
-                1 => [
+                1 => _basesPanels(),
+                4 => [_Panel(title: 'The 5 agents', child: _agentsPanel())],
+                2 => [
                     _Panel(title: 'Attack history', child: _history()),
                     if (_acc != null) _Panel(title: 'Clan war attacks', child: _warAttacks()),
                   ],
-                2 => [
+                3 => [
                     _Panel(title: _acc == null ? 'Town Hall $_th' : 'Town Hall $_th · from your account', child: _townHallPicker()),
                     _Panel(title: 'Attack style', child: _stylePicker()),
                     _Panel(title: 'Attack marks', child: _marksSwitch()),
@@ -360,7 +389,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                   ],
                 _ => [
                     _Panel(title: _acc == null || _adding ? 'Link your account' : 'My account', child: _account()),
-                    _Panel(title: 'Base layouts', child: _layoutsPanel()),
+                    _Panel(title: 'My saved layout links', child: _layoutsPanel()),
                     if (_acc != null) ...[
                       _Panel(title: 'Builders & resources', child: _villageHud()),
                       _Panel(title: 'Town Hall ${_acc!['town_hall']} progress', child: _progress()),
@@ -384,12 +413,16 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
           selectedIndex: _tab,
           onDestinationSelected: (i) {
             setState(() => _tab = i);
-            if (i == 1 && _plans == null) _loadHistory();
+            if (i == 1 && _bases == null) _loadBases();
+            if (i == 2 && _plans == null) _loadHistory();
+            if (i == 4) _loadAgents(); // fresh times after every tap
           },
           destinations: const [
             NavigationDestination(icon: Icon(Icons.home), label: 'Village'),
+            NavigationDestination(icon: Icon(Icons.grid_view), label: 'Bases'),
             NavigationDestination(icon: Icon(Icons.history), label: 'Attacks'),
             NavigationDestination(icon: Icon(Icons.bolt), label: 'Bubble'),
+            NavigationDestination(icon: Icon(Icons.groups), label: 'Agents'),
           ],
         ),
       ),
@@ -709,6 +742,261 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
       if (_layoutNote.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_layoutNote, style: const TextStyle(color: _red))),
       const SizedBox(height: 10),
       _ChunkyButton(label: 'ADD LAYOUT', icon: Icons.add_link, top: _green, bottom: _greenDark, onTap: _addLayout),
+    ]);
+  }
+
+  Future<void> _loadBases() async {
+    setState(() => _basesNote = 'Loading bases…');
+    try {
+      final all = await _getList('/api/v1/layouts');
+      if (mounted) setState(() => (_bases = all, _basesNote = ''));
+    } catch (e) {
+      if (mounted) setState(() => _basesNote = 'Could not load: ${e.toString().replaceFirst('Exception: ', '')}');
+    }
+  }
+
+  Future<void> _loadAgents() async {
+    setState(() => _agentsNote = 'Loading…');
+    try {
+      final a = await _getList('/api/v1/ai/agents');
+      if (mounted) setState(() => (_agents = a, _agentsNote = ''));
+    } catch (e) {
+      if (mounted) setState(() => _agentsNote = 'Could not load: ${e.toString().replaceFirst('Exception: ', '')}');
+    }
+  }
+
+  Future<Uint8List> _pic(String image) => _pics.putIfAbsent(image, () async {
+        final b = await _channel.invokeMethod<Uint8List>('httpBytes', {'path': '/api/v1/layouts/image/$image'});
+        return b!;
+      }).catchError((Object e) {
+        _pics.remove(image); // retry on the next build
+        throw e;
+      });
+
+  /// Bases tab: TH5-19 chips, then each downloaded layout with picture, AI rating, Copy and Save.
+  List<Widget> _basesPanels() {
+    final all = _bases;
+    if (all == null) {
+      return [_Panel(title: 'Base layouts', child: _basesNote.isEmpty ? const SizedBox() : _note(_basesNote, onRetry: _loadBases))];
+    }
+    final ths = {for (final b in all) b['town_hall'] as int}.toList()..sort();
+    final th = _baseTh ?? ((_acc?['town_hall'] as int?) ?? 12).clamp(ths.first, ths.last);
+    final shown = [for (final b in all) if (b['town_hall'] == th) b as Map<String, dynamic>];
+    return [
+      _Panel(
+        title: 'Town Hall $th bases',
+        child: SizedBox(
+          height: 48,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final t in ths)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _Toggle(on: t == th, onTap: () => setState(() => _baseTh = t), child: Text('TH$t', style: _display(17))),
+              ),
+          ]),
+        ),
+      ),
+      for (final b in shown) _Panel(title: '${b['type']} base', child: _baseCard(b)),
+      const Padding(
+        padding: EdgeInsets.only(top: 10),
+        child: Text('Layouts and pictures: clashofclans-layouts.com and the players who built them. '
+            'Ratings: the Scout\'s detector, TH9-17 only. This material is unofficial and is not endorsed by '
+            'Supercell. For more information see Supercell\'s Fan Content Policy: www.supercell.com/fan-content-policy.',
+            style: TextStyle(color: Colors.white38, fontSize: 12)),
+      ),
+    ];
+  }
+
+  Widget _baseCard(Map<String, dynamic> b) {
+    final a = (b['analysis'] as Map?)?.cast<String, dynamic>() ?? const {'rated': false};
+    final rated = a['rated'] == true;
+    final score = (a['score'] as int?) ?? 0;
+    final image = b['image'] as String;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text(b['title'] as String, style: const TextStyle(color: Colors.white70))),
+        if (b['best'] == true)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFFFE27A), Color(0xFFD99A0B)]),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _ink, width: 2),
+            ),
+            child: Text('★ BEST TH${b['town_hall']}', style: _display(14)),
+          ),
+      ]),
+      const SizedBox(height: 8),
+      GestureDetector(
+        onTap: () => _showPicture(image),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: AspectRatio(
+            aspectRatio: 16 / 10,
+            child: FutureBuilder<Uint8List>(
+              future: _pic(image),
+              builder: (_, s) => s.hasData
+                  ? Image.memory(s.data!, fit: BoxFit.cover, gaplessPlayback: true)
+                  : Container(
+                      color: Colors.black38,
+                      alignment: Alignment.center,
+                      child: s.hasError
+                          ? const Text('Picture not loaded: War Room offline', style: TextStyle(color: Colors.white54))
+                          : const CircularProgressIndicator()),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      if (rated) ...[
+        Row(children: [
+          Text('AI score', style: _display(16, Colors.white70)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: score / 100,
+                minHeight: 12,
+                backgroundColor: Colors.black45,
+                color: score >= 75 ? _green : (score >= 55 ? _gold : _red),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text('$score', style: _display(20, score >= 75 ? _green : (score >= 55 ? _gold : _red))),
+        ]),
+        const SizedBox(height: 8),
+        for (final p in (a['pros'] as List)) _point(true, p as String),
+        for (final c in (a['cons'] as List)) _point(false, c as String),
+      ] else
+        Text(a['note'] as String? ?? 'Not rated.', style: const TextStyle(color: Colors.white54)),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(
+          child: _ChunkyButton(
+              label: 'COPY BASE',
+              icon: Icons.content_copy,
+              top: _green,
+              bottom: _greenDark,
+              onTap: () async {
+                final ok = await _channel.invokeMethod<bool>('openLink', {'url': b['copy_link']}) ?? false;
+                if (!ok && mounted) _toast('Could not open Clash of Clans');
+              }),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _ChunkyButton(
+              label: 'SAVE',
+              icon: Icons.download,
+              top: const Color(0xFF4FA3F7),
+              bottom: const Color(0xFF1D5FA8),
+              onTap: () async {
+                try {
+                  final bytes = await _pic(image);
+                  final ok = await _channel.invokeMethod<bool>('saveImage', {'name': '${b['id']}.jpg', 'bytes': bytes}) ?? false;
+                  _toast(ok ? 'Saved to Pictures/ClashForge' : 'Could not save (needs Android 10+)');
+                } catch (_) {
+                  _toast('Picture not loaded: War Room offline');
+                }
+              }),
+        ),
+      ]),
+    ]);
+  }
+
+  Widget _point(bool pro, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(pro ? Icons.add_circle : Icons.remove_circle, size: 18, color: pro ? _green : _red),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: const TextStyle(color: Colors.white, height: 1.25))),
+        ]),
+      );
+
+  void _toast(String text) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  void _showPicture(String image) => showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(
+          backgroundColor: Colors.black,
+          insetPadding: const EdgeInsets.all(8),
+          child: FutureBuilder<Uint8List>(
+            future: _pic(image),
+            builder: (_, s) => s.hasData
+                ? InteractiveViewer(maxScale: 5, child: Image.memory(s.data!))
+                : const SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
+          ),
+        ),
+      );
+
+  Widget _note(String text, {VoidCallback? onRetry}) => Row(children: [
+        Expanded(child: Text(text, style: const TextStyle(color: Colors.white70))),
+        if (onRetry != null && !text.startsWith('Loading'))
+          IconButton(icon: const Icon(Icons.refresh, color: Colors.white54), tooltip: 'Retry', onPressed: onRetry),
+      ]);
+
+  /// Agents tab: the 5 agents, what each does, and how long it took (last run and average of the last 20).
+  Widget _agentsPanel() {
+    final list = _agents;
+    if (list == null) return _note(_agentsNote, onRetry: _loadAgents);
+    const icons = {
+      'scout': Icons.visibility,
+      'battle_tactician': Icons.route,
+      'critic': Icons.gavel,
+      'economy': Icons.savings,
+      'war_scheduler': Icons.event,
+    };
+    final slowest = list.fold<double>(1, (m, a) => ((a['avg_s'] as num?)?.toDouble() ?? 0) > m ? (a['avg_s'] as num).toDouble() : m);
+    double avg(String id) => (list.firstWhere((a) => a['id'] == id, orElse: () => {})['avg_s'] as num?)?.toDouble() ?? 0;
+    final plan = avg('scout') + avg('battle_tactician') + avg('critic');
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(
+          plan > 0
+              ? 'One attack plan takes ${plan.toStringAsFixed(1)} s on average (Scout + Tactician + Critic). '
+                  'The Chief Reviewer then checks the plan in code, in well under a second.'
+              : 'No runs yet: tap the ⚔ bubble on a base, or plan your village, and the times show up here.',
+          style: const TextStyle(color: Colors.white70, height: 1.3)),
+      const SizedBox(height: 8),
+      for (final a in list)
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.black26,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _goldDeep.withValues(alpha: 0.6)),
+          ),
+          child: Row(children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: _goldDeep,
+              child: Icon(icons[a['id']] ?? Icons.smart_toy, color: Colors.white, shadows: _outline),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(a['name'] as String, style: _display(19, _gold)),
+                Text(a['job'] as String, style: const TextStyle(color: Colors.white70, height: 1.25)),
+                const SizedBox(height: 6),
+                if (a['runs'] == 0)
+                  const Text('Not run yet', style: TextStyle(color: Colors.white38))
+                else ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                        value: (a['avg_s'] as num) / slowest, minHeight: 6, backgroundColor: Colors.black45, color: _gold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('Last ${a['last_s']} s · average ${a['avg_s']} s · ${a['runs']} runs',
+                      style: const TextStyle(color: Colors.white)),
+                ],
+              ]),
+            ),
+          ]),
+        ),
     ]);
   }
 

@@ -174,6 +174,7 @@ class BattleAnalysisResponse(BaseModel):
     tactician_plan: TacticianPlan
     critique_report: CritiqueReport
     final_blueprint: FinalAttackBlueprint
+    agent_times: dict[str, float] = Field(default_factory=dict, description="Seconds each agent took, by agent.")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

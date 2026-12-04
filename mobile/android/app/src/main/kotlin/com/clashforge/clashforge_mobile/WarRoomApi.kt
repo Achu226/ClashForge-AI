@@ -10,11 +10,13 @@ import android.text.style.StyleSpan
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** The two War Room backend calls the phone needs: upload the screenshot, then run the 5-agent battle graph. */
-class WarRoomApi(private val baseUrl: String) {
+/** War Room backend calls. [key] is set when going through the internet tunnel (see [Link]). */
+class WarRoomApi(private val baseUrl: String, private val key: String? = null) {
+    val viaInternet get() = key != null
 
     /** One bubble tap. The backend looks at the screen and answers with a stage: done (battle plan), village, review
      *  or other. For a base, [onPlan] gets the Tactician's plan ~4 s before the checked result. */
@@ -66,6 +68,7 @@ class WarRoomApi(private val baseUrl: String) {
             requestMethod = "POST"; doOutput = true
             connectTimeout = 10_000; readTimeout = 300_000  // a battle run takes ~15 s; slack for a busy laptop
             setRequestProperty("Content-Type", contentType)
+            key?.let { setRequestProperty("X-War-Room-Key", it) }
             setFixedLengthStreamingMode(body.size)
         }
 
@@ -82,15 +85,40 @@ class WarRoomApi(private val baseUrl: String) {
         }
     }
 
-    fun get(path: String): JSONObject {
+    fun get(path: String): JSONObject = JSONObject(getText(path))
+
+    /** For endpoints that answer `null` when there is nothing yet (e.g. no village reading). */
+    fun getOptional(path: String): JSONObject? = getText(path).let { if (it.trim() == "null") null else JSONObject(it) }
+
+    private fun getText(path: String): String {
+        val (code, text) = call("GET", path)
+        if (code !in 200..299) throw IllegalStateException(errorMessage(text))
+        return text
+    }
+
+    /** Any call without a body (GET, DELETE): status code and response text. */
+    fun call(method: String, path: String): Pair<Int, String> {
         val conn = (URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000; readTimeout = 30_000
+            requestMethod = method; connectTimeout = 10_000; readTimeout = 30_000
+            key?.let { setRequestProperty("X-War-Room-Key", it) }
         }
         try {
             val code = conn.responseCode
-            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText().orEmpty()
-            if (code !in 200..299) throw IllegalStateException(errorMessage(text))
-            return JSONObject(text)
+            return code to (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText().orEmpty()
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** A picture (base layout) from the War Room; throws on any non-2xx answer. */
+    fun bytes(path: String): ByteArray {
+        val conn = (URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000; readTimeout = 30_000
+            key?.let { setRequestProperty("X-War-Room-Key", it) }
+        }
+        try {
+            if (conn.responseCode !in 200..299) throw IOException("HTTP ${conn.responseCode}")
+            return conn.inputStream.readBytes()
         } finally {
             conn.disconnect()
         }
