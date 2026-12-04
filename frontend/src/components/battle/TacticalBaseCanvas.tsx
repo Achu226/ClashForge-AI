@@ -1,0 +1,378 @@
+import { useMemo, useState } from 'react';
+import {
+  Compass,
+  Crosshair,
+  Eye,
+  EyeOff,
+  Info,
+  Layers,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { getUploadedImageUrl } from '../../services/battleApi';
+import type {
+  BaseScreenshotMeta,
+  BattleAnalysisResponse,
+  DefenseDetection,
+  DeploymentPhase,
+} from '../../types/contracts';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+
+interface TacticalBaseCanvasProps {
+  screenshot: BaseScreenshotMeta | null;
+  analysis: BattleAnalysisResponse | null;
+  analyzing: boolean;
+}
+
+interface SectorAnchor {
+  xPct: number;
+  yPct: number;
+  label: string;
+}
+
+function mapSectorToAnchor(sectorText: string): SectorAnchor {
+  const s = sectorText.toLowerCase();
+  if (s.includes('center') || s.includes('core')) {
+    return { xPct: 50, yPct: 52, label: 'Core' };
+  }
+  if (s.includes('11') || s.includes('northwest')) {
+    return { xPct: 28, yPct: 24, label: '11h NW' };
+  }
+  if (s.includes('10')) {
+    return { xPct: 20, yPct: 32, label: '10h WNW' };
+  }
+  if (s.includes('12') || s.includes('north')) {
+    return { xPct: 50, yPct: 16, label: '12h N' };
+  }
+  if (s.includes('1 ') || s.includes('1–') || s.includes('1-') || s.includes('moat')) {
+    return { xPct: 68, yPct: 22, label: '1h NE' };
+  }
+  if (s.includes('2')) {
+    return { xPct: 78, yPct: 34, label: '2h ENE' };
+  }
+  if (s.includes('3') || s.includes('east')) {
+    return { xPct: 84, yPct: 50, label: '3h E' };
+  }
+  if (s.includes('5') || s.includes('4') || s.includes('southeast')) {
+    return { xPct: 74, yPct: 76, label: '5h SE' };
+  }
+  if (s.includes('6') || s.includes('south')) {
+    return { xPct: 50, yPct: 84, label: '6h S' };
+  }
+  if (s.includes('7') || s.includes('southwest')) {
+    return { xPct: 28, yPct: 76, label: '7h SW' };
+  }
+  if (s.includes('9') || s.includes('west')) {
+    return { xPct: 16, yPct: 50, label: '9h W' };
+  }
+  return { xPct: 50, yPct: 50, label: 'Sector' };
+}
+
+export function TacticalBaseCanvas({
+  screenshot,
+  analysis,
+  analyzing,
+}: TacticalBaseCanvasProps) {
+  const [zoom, setZoom] = useState(1);
+  const [showDefenses, setShowDefenses] = useState(true);
+  const [showVectors, setShowVectors] = useState(true);
+  const [showUncertainty, setShowUncertainty] = useState(true);
+  const [selectedDefense, setSelectedDefense] = useState<DefenseDetection | null>(null);
+  const [selectedPhase, setSelectedPhase] = useState<DeploymentPhase | null>(null);
+
+  const imageUploadId = screenshot?.upload_id ?? analysis?.upload_id ?? null;
+  const imageUrl = imageUploadId ? getUploadedImageUrl(imageUploadId) : null;
+
+  const defenses = analysis?.scout_report.defenses ?? [];
+  const phases = analysis?.final_blueprint.approved_strategy.phases ?? [];
+  const spells = analysis?.final_blueprint.approved_strategy.spells ?? [];
+
+  const activeSelection = useMemo(() => {
+    if (selectedDefense) {
+      return {
+        kind: selectedDefense.category === 'trap_zone' || selectedDefense.confidence < 0.65
+          ? 'inferred'
+          : 'observed',
+        title: selectedDefense.name,
+        sector: selectedDefense.sector,
+        detail: selectedDefense.evidence_note,
+        meta: `Confidence ${Math.round(selectedDefense.confidence * 100)}% · Threat ${selectedDefense.threat_level.toUpperCase()}${
+          selectedDefense.estimated_level ? ` · Est. Lv.${selectedDefense.estimated_level}` : ''
+        }`,
+      };
+    }
+    if (selectedPhase) {
+      return {
+        kind: 'recommendation',
+        title: `Phase ${selectedPhase.phase_number}: ${selectedPhase.title}`,
+        sector: selectedPhase.entry_sector,
+        detail: `${selectedPhase.objective} — Units: ${selectedPhase.units_used.join(', ')}`,
+        meta: selectedPhase.timing_note ?? 'Tactical Phase',
+      };
+    }
+    return null;
+  }, [selectedDefense, selectedPhase]);
+
+  return (
+    <Card className="flex flex-col border-slate-800/90">
+      <CardHeader className="flex-wrap gap-2">
+        <CardTitle className="flex items-center gap-2">
+          <Compass className="h-4 w-4 text-cyan-400" />
+          Tactical Base Recon Canvas
+        </CardTitle>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            variant={showDefenses ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => setShowDefenses((v) => !v)}
+          >
+            <Eye className="h-3 w-3 text-cyan-400" />
+            Defenses
+          </Button>
+          <Button
+            variant={showVectors ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => setShowVectors((v) => !v)}
+          >
+            <Crosshair className="h-3 w-3 text-emerald-400" />
+            Entry Vectors
+          </Button>
+          <Button
+            variant={showUncertainty ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => setShowUncertainty((v) => !v)}
+          >
+            <EyeOff className="h-3 w-3 text-amber-400" />
+            Threat Zones
+          </Button>
+          <div className="ml-1 flex items-center rounded border border-slate-800 bg-[#06090F]">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+              className="cursor-pointer p-1.5 text-slate-400 hover:text-white"
+              title="Zoom out"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <span className="px-1.5 font-mono text-[10px] text-slate-300">{zoom}x</span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.75, Number((z + 0.25).toFixed(2))))}
+              className="cursor-pointer p-1.5 text-slate-400 hover:text-white"
+              title="Zoom in"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-3">
+        {/* Main Recon Viewport */}
+        <div className="relative flex min-h-[380px] items-center justify-center overflow-auto rounded-md border border-slate-800 bg-[#05080E]">
+          {imageUrl ? (
+            <div
+              className="relative inline-block transition-transform duration-200"
+              style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
+            >
+              <img
+                src={imageUrl}
+                alt={screenshot?.filename ?? 'Enemy War Base'}
+                className="max-h-[440px] w-full rounded object-contain select-none"
+              />
+
+              {/* Subtle Sector Compass Crosshairs */}
+              <div className="pointer-events-none absolute inset-0 rounded border border-cyan-500/20">
+                <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-[#06090F]/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                  12H · N
+                </span>
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-[#06090F]/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                  6H · S
+                </span>
+                <span className="absolute left-1.5 top-1/2 -translate-y-1/2 rounded bg-[#06090F]/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                  9H · W
+                </span>
+                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded bg-[#06090F]/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                  3H · E
+                </span>
+              </div>
+
+              {/* Sector-Mapped Defense Markers (only rendered from Scout output) */}
+              {defenses.map((def, idx) => {
+                const isInferred = def.category === 'trap_zone' || def.confidence < 0.65;
+                if (isInferred && !showUncertainty) return null;
+                if (!isInferred && !showDefenses) return null;
+
+                const anchor = mapSectorToAnchor(def.sector);
+                const offset = (idx % 3) * 4 - 4;
+                const isSelected = selectedDefense?.name === def.name;
+
+                return (
+                  <button
+                    key={`${def.name}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPhase(null);
+                      setSelectedDefense(def);
+                    }}
+                    style={{
+                      left: `${Math.min(90, Math.max(10, anchor.xPct + offset))}%`,
+                      top: `${Math.min(88, Math.max(12, anchor.yPct + offset))}%`,
+                    }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold shadow-lg backdrop-blur-sm transition hover:scale-105 ${
+                      isInferred
+                        ? 'border-amber-400/75 bg-amber-950/85 text-amber-200'
+                        : def.threat_level === 'high'
+                          ? 'border-rose-400/80 bg-rose-950/85 text-rose-100'
+                          : 'border-cyan-400/75 bg-slate-950/85 text-cyan-200'
+                    } ${isSelected ? 'ring-2 ring-white' : ''}`}
+                    title={`${def.name} (${def.sector})`}
+                  >
+                    {def.name}
+                  </button>
+                );
+              })}
+
+              {/* Sector-Mapped Attack Entry Vectors */}
+              {showVectors &&
+                phases.map((phase) => {
+                  const anchor = mapSectorToAnchor(phase.entry_sector);
+                  const isSelected = selectedPhase?.phase_number === phase.phase_number;
+                  return (
+                    <button
+                      key={`phase-${phase.phase_number}`}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDefense(null);
+                        setSelectedPhase(phase);
+                      }}
+                      style={{
+                        left: `${anchor.xPct}%`,
+                        top: `${Math.min(92, anchor.yPct + 8)}%`,
+                      }}
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border border-emerald-400/80 bg-emerald-950/90 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-200 shadow-lg transition hover:scale-105 ${
+                        isSelected ? 'ring-2 ring-white' : ''
+                      }`}
+                    >
+                      P{phase.phase_number} ENTRY · {anchor.label}
+                    </button>
+                  );
+                })}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 p-8 text-center">
+              <Layers className="h-8 w-8 text-slate-600" />
+              <p className="text-sm font-medium text-slate-300">No War Base Staged</p>
+              <p className="max-w-sm text-xs text-slate-500">
+                Upload an enemy base screenshot or load the TH15 sample base on the left to unlock
+                Scout sector mapping and attack vector overlays.
+              </p>
+            </div>
+          )}
+
+          {analyzing && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#06090F]/70 backdrop-blur-[2px]">
+              <div className="rounded-md border border-cyan-500/50 bg-[#0B111B] px-4 py-3 text-center">
+                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-cyan-300">
+                  Scanning Base Sectors...
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Awaiting Scout, Tactician, Critic, and Chief Reviewer outputs
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Legend & Coordinate Honesty Notice */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-800/80 bg-[#06090F] px-3 py-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 text-rose-200">
+              <span className="h-2 w-2 rounded-full bg-rose-400" />
+              High-Threat Defense (Observed)
+            </span>
+            <span className="flex items-center gap-1.5 text-cyan-200">
+              <span className="h-2 w-2 rounded-full bg-cyan-400" />
+              Defense Detection (Observed)
+            </span>
+            <span className="flex items-center gap-1.5 text-amber-200">
+              <span className="h-2 w-2 rounded-full bg-amber-400" />
+              Trap / Low-Conf Zone (Inferred)
+            </span>
+            <span className="flex items-center gap-1.5 text-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Attack Entry Vector
+            </span>
+          </div>
+          <span className="flex items-center gap-1 font-mono text-[10px] text-slate-500">
+            <Info className="h-3 w-3" />
+            Sector-mapped overlay (pixel coords unavailable in Scout schema)
+          </span>
+        </div>
+
+        {/* Selected Node Inspector */}
+        {activeSelection && (
+          <div className="rounded-md border border-cyan-500/35 bg-[#08101C] p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={
+                    activeSelection.kind === 'observed'
+                      ? 'info'
+                      : activeSelection.kind === 'inferred'
+                        ? 'amber'
+                        : 'emerald'
+                  }
+                >
+                  {activeSelection.kind.toUpperCase()}
+                </Badge>
+                <span className="font-semibold text-white">{activeSelection.title}</span>
+              </div>
+              <span className="font-mono text-[11px] text-cyan-300">{activeSelection.sector}</span>
+            </div>
+            <p className="mt-1.5 text-slate-300">{activeSelection.detail}</p>
+            <p className="mt-1 font-mono text-[10px] text-slate-400">{activeSelection.meta}</p>
+          </div>
+        )}
+
+        {/* Funnel & Spell Recommendations Strip */}
+        {analysis && (
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="rounded-md border border-slate-800 bg-[#06090F] p-3 text-xs">
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                Scout Vulnerabilities & Funnel Targets
+              </p>
+              <ul className="space-y-1 text-slate-300">
+                {analysis.scout_report.key_vulnerabilities.map((v, i) => (
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-cyan-400" />
+                    <span>{v}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-md border border-slate-800 bg-[#06090F] p-3 text-xs">
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                Recommended Spell Placement & Purpose
+              </p>
+              <div className="space-y-1">
+                {spells.map((s, i) => (
+                  <div key={i} className="flex items-start justify-between gap-2 text-slate-300">
+                    <span>
+                      <span className="font-semibold text-white">{s.name}:</span> {s.purpose}
+                    </span>
+                    <span className="font-mono text-emerald-400">×{s.count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

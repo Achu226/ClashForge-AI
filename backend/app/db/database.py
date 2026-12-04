@@ -1,0 +1,355 @@
+"""SQLite database initialization and repositories."""
+
+import json
+import sqlite3
+from pathlib import Path
+
+from app.schemas.battle import BaseScreenshotMeta, BattleAnalysisResponse, BattleHistoryItem
+from app.schemas.village import (
+    BuilderSlot,
+    HeroStatus,
+    LabStatus,
+    ResourceInventory,
+    TroopSpellLevel,
+    UpgradeCandidate,
+    VillagePlanResponse,
+    VillageProfile,
+    WarScheduleEntry,
+)
+
+
+def default_village_profile(profile_id: str = "default") -> VillageProfile:
+    """Create a realistic TH15 starter village profile for first-time setup."""
+    return VillageProfile(
+        profile_id=profile_id,
+        player_name="Commander Valyr",
+        town_hall_level=15,
+        heroes=[
+            HeroStatus(name="Barbarian King", current_level=84, max_level_for_th=90, is_upgrading=False),
+            HeroStatus(name="Archer Queen", current_level=88, max_level_for_th=90, is_upgrading=False),
+            HeroStatus(name="Grand Warden", current_level=62, max_level_for_th=65, is_upgrading=True, remaining_hours=18.5),
+            HeroStatus(name="Royal Champion", current_level=36, max_level_for_th=40, is_upgrading=False),
+        ],
+        troops_and_spells=[
+            TroopSpellLevel(name="Root Rider", category="troop", current_level=2, max_level_for_th=2, war_relevance="core"),
+            TroopSpellLevel(name="Balloon", category="troop", current_level=10, max_level_for_th=10, war_relevance="core"),
+            TroopSpellLevel(name="Electro Titan", category="troop", current_level=3, max_level_for_th=3, war_relevance="core"),
+            TroopSpellLevel(name="Valkyrie", category="dark_troop", current_level=10, max_level_for_th=10, war_relevance="core"),
+            TroopSpellLevel(name="Heal Spell", category="spell", current_level=8, max_level_for_th=9, war_relevance="core"),
+            TroopSpellLevel(name="Rage Spell", category="spell", current_level=6, max_level_for_th=6, war_relevance="core"),
+            TroopSpellLevel(name="Freeze Spell", category="spell", current_level=7, max_level_for_th=7, war_relevance="core"),
+            TroopSpellLevel(name="Overgrowth Spell", category="dark_spell", current_level=2, max_level_for_th=3, war_relevance="situational"),
+        ],
+        builders=[
+            BuilderSlot(builder_id=1, status="busy", current_task="Grand Warden Lv.63", remaining_hours=18.5),
+            BuilderSlot(builder_id=2, status="busy", current_task="Monolith Lv.2", remaining_hours=42.0),
+            BuilderSlot(builder_id=3, status="idle"),
+            BuilderSlot(builder_id=4, status="idle"),
+            BuilderSlot(builder_id=5, status="busy", current_task="Spell Tower Lv.3", remaining_hours=9.0),
+            BuilderSlot(builder_id=6, status="idle"),
+        ],
+        lab=LabStatus(is_busy=True, current_research="Rage Spell Lv.6", remaining_hours=6.0),
+        resources=ResourceInventory(
+            gold=14_500_000,
+            gold_capacity=22_000_000,
+            elixir=18_200_000,
+            elixir_capacity=22_000_000,
+            dark_elixir=215_000,
+            dark_elixir_capacity=340_000,
+        ),
+        war_schedule=[
+            WarScheduleEntry(
+                event_name="CWL Round 1 Battle Day",
+                starts_in_hours=14.0,
+                duration_hours=24.0,
+                priority="cwl",
+            ),
+            WarScheduleEntry(
+                event_name="Weekend Clan War",
+                starts_in_hours=72.0,
+                duration_hours=24.0,
+                priority="regular_war",
+            ),
+        ],
+        upgrade_candidates=[
+            UpgradeCandidate(
+                item_name="Archer Queen",
+                category="hero",
+                target_level=89,
+                resource_type="dark_elixir",
+                cost=270_000,
+                duration_hours=144.0,
+            ),
+            UpgradeCandidate(
+                item_name="Royal Champion",
+                category="hero",
+                target_level=37,
+                resource_type="dark_elixir",
+                cost=205_000,
+                duration_hours=132.0,
+            ),
+            UpgradeCandidate(
+                item_name="Army Camp",
+                category="offense",
+                target_level=12,
+                resource_type="elixir",
+                cost=16_500_000,
+                duration_hours=168.0,
+            ),
+            UpgradeCandidate(
+                item_name="Scattershot",
+                category="defense",
+                target_level=4,
+                resource_type="gold",
+                cost=18_000_000,
+                duration_hours=192.0,
+            ),
+            UpgradeCandidate(
+                item_name="X-Bow",
+                category="defense",
+                target_level=10,
+                resource_type="gold",
+                cost=13_800_000,
+                duration_hours=144.0,
+            ),
+            UpgradeCandidate(
+                item_name="Heal Spell",
+                category="lab",
+                target_level=9,
+                resource_type="elixir",
+                cost=12_400_000,
+                duration_hours=120.0,
+                uses_lab=True,
+            ),
+        ],
+    )
+
+
+class WarRoomRepository:
+    """Thread-safe SQLite repository for War Room state and run history."""
+
+    def __init__(self, db_path: Path) -> None:
+        self.db_path = db_path
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.init_schema()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(str(self.db_path), timeout=15.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+        return conn
+
+    def init_schema(self) -> None:
+        """Create tables if they do not exist."""
+        with self._connect() as conn:
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS uploads (
+                    upload_id TEXT PRIMARY KEY,
+                    filename TEXT NOT NULL,
+                    content_type TEXT NOT NULL,
+                    size_bytes INTEGER NOT NULL,
+                    width INTEGER NOT NULL,
+                    height INTEGER NOT NULL,
+                    stored_path TEXT NOT NULL,
+                    uploaded_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS battle_runs (
+                    run_id TEXT PRIMARY KEY,
+                    upload_id TEXT NOT NULL,
+                    estimated_town_hall INTEGER,
+                    strategy_name TEXT NOT NULL,
+                    confidence_level TEXT NOT NULL,
+                    is_mock INTEGER NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (upload_id) REFERENCES uploads(upload_id)
+                );
+
+                CREATE TABLE IF NOT EXISTS village_profiles (
+                    profile_id TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS village_runs (
+                    run_id TEXT PRIMARY KEY,
+                    profile_id TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                """
+            )
+
+    def check_ready(self) -> bool:
+        """Verify SQLite connection and schema health."""
+        try:
+            with self._connect() as conn:
+                conn.execute("SELECT 1;").fetchone()
+            return True
+        except sqlite3.Error:
+            return False
+
+    def save_upload(self, meta: BaseScreenshotMeta) -> None:
+        """Persist validated upload metadata."""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO uploads (
+                    upload_id, filename, content_type, size_bytes, width, height, stored_path, uploaded_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    meta.upload_id,
+                    meta.filename,
+                    meta.content_type,
+                    meta.size_bytes,
+                    meta.width,
+                    meta.height,
+                    meta.stored_path,
+                    meta.uploaded_at.isoformat(),
+                ),
+            )
+
+    def get_upload(self, upload_id: str) -> BaseScreenshotMeta | None:
+        """Fetch uploaded screenshot metadata by ID."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM uploads WHERE upload_id = ?",
+                (upload_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return BaseScreenshotMeta(
+            upload_id=row["upload_id"],
+            filename=row["filename"],
+            content_type=row["content_type"],
+            size_bytes=row["size_bytes"],
+            width=row["width"],
+            height=row["height"],
+            stored_path=row["stored_path"],
+            uploaded_at=row["uploaded_at"],
+        )
+
+    def save_battle_run(self, response: BattleAnalysisResponse) -> None:
+        """Persist a completed Battle Intelligence run."""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO battle_runs (
+                    run_id, upload_id, estimated_town_hall, strategy_name,
+                    confidence_level, is_mock, payload_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    response.run_id,
+                    response.upload_id,
+                    response.scout_report.estimated_town_hall,
+                    response.final_blueprint.approved_strategy.strategy_name,
+                    response.final_blueprint.confidence.level,
+                    int(response.is_mock),
+                    response.model_dump_json(),
+                    response.created_at.isoformat(),
+                ),
+            )
+
+    def get_battle_run(self, run_id: str) -> BattleAnalysisResponse | None:
+        """Fetch full Battle Intelligence run by ID."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM battle_runs WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return BattleAnalysisResponse.model_validate_json(row["payload_json"])
+
+    def list_battle_history(self, limit: int = 20) -> list[BattleHistoryItem]:
+        """List recent Battle Intelligence runs joined with upload filename."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT b.run_id, b.upload_id, u.filename, b.estimated_town_hall,
+                       b.strategy_name, b.confidence_level, b.is_mock, b.created_at
+                FROM battle_runs b
+                JOIN uploads u ON b.upload_id = u.upload_id
+                ORDER BY b.created_at DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        return [
+            BattleHistoryItem(
+                run_id=row["run_id"],
+                upload_id=row["upload_id"],
+                filename=row["filename"],
+                estimated_town_hall=row["estimated_town_hall"],
+                strategy_name=row["strategy_name"],
+                confidence_level=row["confidence_level"],
+                is_mock=bool(row["is_mock"]),
+                created_at=row["created_at"],
+            )
+            for row in rows
+        ]
+
+    def get_or_seed_village_profile(self, profile_id: str = "default") -> VillageProfile:
+        """Return stored village profile or seed a default one on first access."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM village_profiles WHERE profile_id = ?",
+                (profile_id,),
+            ).fetchone()
+        if row is not None:
+            return VillageProfile.model_validate_json(row["payload_json"])
+
+        seeded = default_village_profile(profile_id)
+        self.save_village_profile(seeded)
+        return seeded
+
+    def save_village_profile(self, profile: VillageProfile) -> VillageProfile:
+        """Upsert a player village profile."""
+        payload = profile.model_dump_json()
+        updated = profile.updated_at.isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO village_profiles (profile_id, payload_json, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(profile_id) DO UPDATE SET
+                    payload_json = excluded.payload_json,
+                    updated_at = excluded.updated_at
+                """,
+                (profile.profile_id, payload, updated),
+            )
+        return profile
+
+    def save_village_run(self, plan: VillagePlanResponse) -> None:
+        """Persist a completed Village Intelligence plan."""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO village_runs (run_id, profile_id, payload_json, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    plan.run_id,
+                    plan.profile_id,
+                    plan.model_dump_json(),
+                    plan.created_at.isoformat(),
+                ),
+            )
+
+    def list_village_runs(self, profile_id: str = "default", limit: int = 10) -> list[VillagePlanResponse]:
+        """List recent Village Intelligence runs for a profile."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT payload_json FROM village_runs
+                WHERE profile_id = ?
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (profile_id, limit),
+            ).fetchall()
+        return [VillagePlanResponse.model_validate_json(json.loads(json.dumps(r["payload_json"]))) for r in rows]

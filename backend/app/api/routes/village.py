@@ -1,0 +1,47 @@
+"""Village Intelligence REST endpoints."""
+
+from fastapi import APIRouter, Depends, Query
+
+from app.api.deps import get_village_service
+from app.schemas.village import VillagePlanResponse, VillageProfile
+from app.services.village_service import VillageService
+
+router = APIRouter(prefix="/api/v1/village", tags=["village"])
+
+
+@router.get("/profile", response_model=VillageProfile)
+async def get_village_profile(
+    profile_id: str = Query(default="default"),
+    service: VillageService = Depends(get_village_service),
+) -> VillageProfile:
+    """Fetch the player's village profile (seeds a realistic TH15 default on first call)."""
+    return service.get_profile(profile_id=profile_id)
+
+
+@router.put("/profile", response_model=VillageProfile)
+async def update_village_profile(
+    profile: VillageProfile,
+    service: VillageService = Depends(get_village_service),
+) -> VillageProfile:
+    """Persist an updated player village profile."""
+    return service.update_profile(profile)
+
+
+@router.post("/analyze", response_model=VillagePlanResponse)
+async def analyze_village(
+    profile_id: str = Query(default="default"),
+    run_id: str | None = Query(default=None, description="Optional client-supplied run_id for WS tracing."),
+    service: VillageService = Depends(get_village_service),
+) -> VillagePlanResponse:
+    """Run Economy -> War Scheduler -> Chief Reviewer upgrade planning."""
+    return await service.analyze_village(profile_id=profile_id, run_id=run_id)
+
+
+@router.get("/history", response_model=list[VillagePlanResponse])
+async def get_village_history(
+    profile_id: str = Query(default="default"),
+    limit: int = Query(default=10, ge=1, le=50),
+    service: VillageService = Depends(get_village_service),
+) -> list[VillagePlanResponse]:
+    """List past Village Intelligence plans."""
+    return service.list_history(profile_id=profile_id, limit=limit)
