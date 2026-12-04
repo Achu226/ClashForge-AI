@@ -1,5 +1,6 @@
 """Backend API, image upload validation, SQLite persistence, and WebSocket tests."""
 
+import json
 from io import BytesIO
 
 from fastapi.testclient import TestClient
@@ -122,8 +123,13 @@ def test_battle_end_to_end_and_websocket_trace(client: TestClient) -> None:
 def test_village_profile_crud_and_analysis(client: TestClient) -> None:
     prof_resp = client.get("/api/v1/village/profile")
     assert prof_resp.status_code == 200
-    profile = prof_resp.json()
-    assert profile["town_hall_level"] == 15
+    empty = prof_resp.json()  # first run: no invented data
+    assert empty["heroes"] == [] and empty["upgrade_candidates"] == [] and empty["resources"]["gold"] == 0
+
+    example_resp = client.post("/api/v1/village/profile/example")
+    assert example_resp.status_code == 200
+    profile = example_resp.json()
+    assert profile["town_hall_level"] == 15 and "made-up" in profile["player_name"]
 
     profile["player_name"] = "Chief Kael"
     put_resp = client.put("/api/v1/village/profile", json=profile)
@@ -141,3 +147,15 @@ def test_village_profile_crud_and_analysis(client: TestClient) -> None:
     history_resp = client.get("/api/v1/village/history")
     assert history_resp.status_code == 200
     assert len(history_resp.json()) == 1
+
+
+def test_battle_stream_sends_plan_before_result(client: TestClient) -> None:
+    upload_id = client.post("/api/v1/battle/sample").json()["upload_id"]
+    body = {"upload_id": upload_id, "attacker_town_hall": 15, "available_heroes": ["Archer Queen"]}
+    with client.stream("POST", "/api/v1/battle/analyze?stream=true", json=body) as r:
+        lines = [json.loads(line) for line in r.iter_lines() if line]
+    assert [line["stage"] for line in lines] == ["plan", "done"]
+    assert lines[0]["tactician_plan"]["primary_strategy"]["strategy_name"]
+    assert lines[1]["result"]["final_blueprint"]["approved_strategy"]
+    bad = client.post("/api/v1/battle/analyze?stream=true", json=body | {"upload_id": "nope"})
+    assert [json.loads(x)["code"] for x in bad.text.splitlines()] == ["UPLOAD_NOT_FOUND"]

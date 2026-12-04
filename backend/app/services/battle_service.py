@@ -1,13 +1,17 @@
 """Battle Intelligence domain service."""
 
+import asyncio
+from collections.abc import AsyncIterator
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import UploadFile
 from PIL import Image, ImageDraw
 
-from agents.graphs.battle_graph import build_battle_graph
+from agents.graphs.battle_graph import attack_marks, build_battle_graph
 from app.ai.base import BaseAIService
+from app.ai.screen import is_home_village
 from app.core.errors import AppError
 from app.db.database import WarRoomRepository
 from app.schemas.battle import (
@@ -15,9 +19,13 @@ from app.schemas.battle import (
     BattleAnalysisRequest,
     BattleAnalysisResponse,
     BattleHistoryItem,
+    TacticianPlan,
 )
+from app.schemas.screen import AttackReviewRecord
 from app.services.ws_manager import TraceWebSocketManager
 from app.utils.image_validator import validate_and_save_image_bytes, validate_and_save_upload
+
+MIN_BASE_DEFENSES = 5  # fewer detector boxes: not an enemy base (result screen, menu, loading screen)
 
 
 def ensure_sample_base_image(samples_dir: Path) -> Path:
@@ -58,6 +66,9 @@ def ensure_sample_base_image(samples_dir: Path) -> Path:
     return sample_path
 
 
+_background: set[asyncio.Task] = set()  # keeps fire-and-forget tasks alive until done
+
+
 class BattleService:
     """Coordinates screenshot uploads, LangGraph execution, and Battle history."""
 
@@ -79,6 +90,10 @@ class BattleService:
         """Validate, store, and register an uploaded war base screenshot."""
         meta = await validate_and_save_upload(file, self.upload_dir)
         self.repo.save_upload(meta)
+        # Speed: load the Scout model while the player picks heroes, so Analyze starts without the 6 s load.
+        task = asyncio.create_task(self.ai_service.warm_up("ScoutReport"))
+        _background.add(task)
+        task.add_done_callback(_background.discard)
         return meta
 
     def load_sample_screenshot(self) -> BaseScreenshotMeta:
@@ -104,17 +119,66 @@ class BattleService:
         self, request: BattleAnalysisRequest, run_id: str | None = None
     ) -> BattleAnalysisResponse:
         """Execute the 4-node Battle Intelligence LangGraph and persist the result."""
+        async for step in self.analyze_battle_steps(request, run_id):
+            result = step
+        return result  # type: ignore[return-value]  # the last step is always the response
+
+    async def bubble_steps(self, request: BattleAnalysisRequest, run_id: str | None = None) -> AsyncIterator[dict]:
+        """One bubble tap: what is on the screen decides the job (stage = village, review, other, or plan + done)."""
+        shot = self.get_screenshot_meta(request.upload_id)
+        if await asyncio.to_thread(is_home_village, shot.stored_path):
+            yield {"stage": "village", "hud": await self.ai_service.read_village_hud(shot.stored_path)}
+            return
+        defenses = await self.ai_service.detect_defenses(shot.stored_path)  # cached: the Scout reuses it
+        if defenses is not None and len(defenses) < MIN_BASE_DEFENSES:  # not a base: maybe an attack result
+            last = self.repo.latest_battle_run()
+            if last and datetime.now(timezone.utc) - last.created_at > timedelta(hours=1):
+                last = None  # an old plan is not the plan for this attack
+            plan = None
+            if last:
+                s = last.final_blueprint.approved_strategy
+                plan = {"strategy": s.strategy_name,
+                        "army": [f"{t.count} {t.name}" for t in s.army_composition],
+                        "spells": [f"{t.count} {t.name}" for t in s.spells], "heroes": s.hero_roles,
+                        "phases": [f"{p.title}: {p.entry_sector}, {p.objective}" for p in s.phases]}
+            review = await self.ai_service.review_attack(shot.stored_path, plan)
+            if not review.is_attack_result:
+                yield {"stage": "other", "message": "Open an enemy base, your village or an attack result, then tap."}
+                return
+            record = AttackReviewRecord(**review.model_dump(), review_id=f"rev_{uuid4().hex[:10]}",
+                                        upload_id=shot.upload_id, plan_run_id=last.run_id if last else None,
+                                        plan_name=plan["strategy"] if plan else None)
+            self.repo.save_review(record)
+            yield {"stage": "review", "review": record}
+            return
+        if defenses:  # ~1 s after the tap: the phone draws the entry arrow and threat rings before the plan
+            yield {"stage": "marks", "marks": attack_marks(defenses, shot.width, shot.height)}
+        async for step in self.analyze_battle_steps(request, run_id):
+            if isinstance(step, BattleAnalysisResponse):
+                yield {"stage": "done", "result": step}
+            else:
+                yield {"stage": "plan", "tactician_plan": step}
+
+    def list_reviews(self, limit: int = 20) -> list[AttackReviewRecord]:
+        return self.repo.list_reviews(limit)
+
+    async def analyze_battle_steps(
+        self, request: BattleAnalysisRequest, run_id: str | None = None
+    ) -> AsyncIterator[TacticianPlan | BattleAnalysisResponse]:
+        """Same run, step by step: the Tactician's plan (army already fixed by code) first, the full response last.
+
+        The phone shows the plan ~4 s before the Critic and Chief finish (a 2:30 attack clock).
+        """
         screenshot = self.get_screenshot_meta(request.upload_id)
         active_run_id = run_id or f"bat_{uuid4().hex[:10]}"
 
         graph = build_battle_graph(self.ai_service, trace_callback=self.ws.emit)
-        final_state = await graph.ainvoke(
-            {
-                "run_id": active_run_id,
-                "request": request,
-                "screenshot": screenshot,
-            }
-        )
+        final_state: dict = {"run_id": active_run_id, "request": request, "screenshot": screenshot}
+        async for update in graph.astream(final_state, stream_mode="updates"):
+            for node, values in update.items():
+                final_state.update(values or {})
+                if node == "battle_tactician":
+                    yield values["tactician_plan"]
 
         is_mock = bool(final_state.get("is_mock", self.ai_service.config.mode == "mock"))
         demo_banner = (
@@ -135,7 +199,7 @@ class BattleService:
             final_blueprint=final_state["final_blueprint"],
         )
         self.repo.save_battle_run(response)
-        return response
+        yield response
 
     def get_run(self, run_id: str) -> BattleAnalysisResponse:
         """Fetch saved Battle Intelligence run."""

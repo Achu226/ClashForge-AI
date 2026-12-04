@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from agents.graphs.village_graph import build_village_graph
 from app.ai.base import BaseAIService
-from app.db.database import WarRoomRepository
+from app.db.database import WarRoomRepository, example_village_profile
 from app.schemas.village import VillagePlanResponse, VillageProfile
 from app.services.ws_manager import TraceWebSocketManager
 
@@ -25,6 +25,10 @@ class VillageService:
     def get_profile(self, profile_id: str = "default") -> VillageProfile:
         """Fetch or seed the player's village profile."""
         return self.repo.get_or_seed_village_profile(profile_id=profile_id)
+
+    def load_example_profile(self, profile_id: str = "default") -> VillageProfile:
+        """Replace the profile with the labelled made-up example village (demo only)."""
+        return self.repo.save_village_profile(example_village_profile(profile_id))
 
     def update_profile(self, profile: VillageProfile) -> VillageProfile:
         """Persist updated player village profile."""

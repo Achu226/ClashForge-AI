@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.schemas.ai_provider import AIConfig
@@ -25,11 +25,27 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
 
     # AI provider settings — never hardcode model names
-    coc_ai_mode: InferenceMode = Field(default="mock", alias="COC_AI_MODE")
+    coc_ai_mode: InferenceMode = Field(default="ollama", alias="COC_AI_MODE")  # mock only when set explicitly
     ollama_base_url: str = Field(default="http://127.0.0.1:11434", alias="OLLAMA_BASE_URL")
     ollama_vision_model: str | None = Field(default=None, alias="OLLAMA_VISION_MODEL")
     ollama_reasoning_model: str | None = Field(default=None, alias="OLLAMA_REASONING_MODEL")
+    # Optional per-agent models; each falls back to the vision/reasoning model when unset.
+    ollama_scout_model: str | None = Field(default=None, alias="OLLAMA_SCOUT_MODEL")
+    ollama_tactician_model: str | None = Field(default=None, alias="OLLAMA_TACTICIAN_MODEL")
+    ollama_critic_model: str | None = Field(default=None, alias="OLLAMA_CRITIC_MODEL")
+    ollama_economy_model: str | None = Field(default=None, alias="OLLAMA_ECONOMY_MODEL")
+    ollama_war_scheduler_model: str | None = Field(default=None, alias="OLLAMA_WAR_SCHEDULER_MODEL")
     ollama_timeout_seconds: float = Field(default=60.0, alias="OLLAMA_TIMEOUT_SECONDS")
+    # Trained YOLO defense detector (ONNX) used by the Scout in ollama mode; ignored if the file is missing.
+    scout_detector_path: Path = Field(default=PROJECT_ROOT / "models" / "coc_defenses.onnx", alias="SCOUT_DETECTOR_PATH")
+    # Claude for the planning agents (Tactician, Critic, Economy, War Scheduler); unset = local models only.
+    anthropic_api_key: SecretStr | None = Field(default=None, alias="ANTHROPIC_API_KEY")
+    claude_model: str = Field(default="claude-opus-5-5", alias="CLAUDE_MODEL")
+    claude_effort: str = Field(default="low", alias="CLAUDE_EFFORT")
+
+    # Official Clash of Clans API key (developer.clashofclans.com, locked to this laptop's public IP); unset = no account link.
+    coc_api_token: SecretStr | None = Field(default=None, alias="COC_API_TOKEN")
+    coc_api_url: str = Field(default="https://api.clashofclans.com/v1", alias="COC_API_URL")
 
     # Local storage paths
     db_path: Path = Field(default=PROJECT_ROOT / "data" / "war_room.db", alias="WAR_ROOM_DB_PATH")
@@ -49,7 +65,22 @@ class Settings(BaseSettings):
             ollama_base_url=self.ollama_base_url.rstrip("/"),
             vision_model=self.ollama_vision_model or None,
             reasoning_model=self.ollama_reasoning_model or None,
+            agent_models={
+                schema: model
+                for schema, model in {
+                    "ScoutReport": self.ollama_scout_model,
+                    "TacticianPlan": self.ollama_tactician_model,
+                    "CritiqueReport": self.ollama_critic_model,
+                    "EconomyRecommendation": self.ollama_economy_model,
+                    "ScheduleRecommendation": self.ollama_war_scheduler_model,
+                }.items()
+                if model
+            },
             timeout_seconds=self.ollama_timeout_seconds,
+            detector_path=str(self.scout_detector_path) if self.scout_detector_path.is_file() else None,
+            claude_api_key=self.anthropic_api_key if self.anthropic_api_key and self.anthropic_api_key.get_secret_value() else None,
+            claude_model=self.claude_model,
+            claude_effort=self.claude_effort,
         )
 
 

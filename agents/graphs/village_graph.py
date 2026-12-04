@@ -16,12 +16,33 @@ from app.schemas.village import (
     EconomyRecommendation,
     ScheduleConflict,
     ScheduleRecommendation,
+    UpgradeCandidate,
     UpgradePriorityItem,
     VillageClaimVerification,
     VillageProfile,
 )
 
 TraceCallback = Callable[[AgentTraceEvent], Awaitable[None]]
+
+
+def _conflict_is_real(
+    conflict: ScheduleConflict,
+    candidate: UpgradeCandidate | None,
+    profile: VillageProfile,
+    balances: dict[str, int],
+) -> bool:
+    """Deterministically re-check a War Scheduler conflict claim against the village facts."""
+    if candidate is None:
+        return False
+    uses_lab = candidate.uses_lab or candidate.category == "lab"
+    first_war = min((w.starts_in_hours for w in profile.war_schedule), default=None)
+    if conflict.conflict_type == "hero_down_for_war":
+        return candidate.category == "hero" and first_war is not None and candidate.duration_hours > first_war
+    if conflict.conflict_type == "lab_busy":
+        return uses_lab and profile.lab.is_busy
+    if conflict.conflict_type == "builder_unavailable":
+        return not uses_lab and not any(b.status == "idle" for b in profile.builders)
+    return balances[candidate.resource_type] < candidate.cost  # resource_shortfall
 
 
 class VillageGraphState(TypedDict, total=False):
@@ -145,11 +166,64 @@ def build_village_graph(
             "elixir": profile.resources.elixir,
             "dark_elixir": profile.resources.dark_elixir,
         }
-        conflicts_by_item: dict[str, list[ScheduleConflict]] = {}
-        for conflict in scheduler.conflicts:
-            conflicts_by_item.setdefault(conflict.item_name, []).append(conflict)
-
         claim_audit: list[VillageClaimVerification] = []
+        candidates_by_name = {c.item_name: c for c in profile.upgrade_candidates}
+
+        # Conflicts are arithmetic on the village data, so Python decides them. The War Scheduler's list
+        # is only audited: false claims are rejected, missed conflicts are added (both seen live).
+        reported = {(c.item_name, c.conflict_type): c for c in scheduler.conflicts}
+        for (item_name, conflict_type), conflict in reported.items():
+            if not _conflict_is_real(conflict, candidates_by_name.get(item_name), profile, balances):
+                claim_audit.append(
+                    VillageClaimVerification(
+                        source_agent="war_scheduler",
+                        claim=f"{item_name}: {conflict_type}",
+                        verdict="rejected",
+                        reason=(
+                            f"{item_name} {conflict_type.replace('_', ' ')} is not supported by village data "
+                            "(builder, lab, war timer or resource check failed)."
+                        ),
+                    )
+                )
+        first_war = min(profile.war_schedule, key=lambda w: w.starts_in_hours, default=None)
+        verified_conflicts: list[ScheduleConflict] = []
+        for candidate in profile.upgrade_candidates:
+            for conflict_type, severity, message, safe_after in (
+                ("hero_down_for_war", "critical",
+                 f"{candidate.item_name} upgrade takes {candidate.duration_hours:g} h but "
+                 f"{first_war.event_name if first_war else 'war'} starts in "
+                 f"{first_war.starts_in_hours if first_war else 0:g} h.",
+                 first_war.starts_in_hours + first_war.duration_hours if first_war else None),
+                ("lab_busy", "warning", f"Laboratory is busy with {profile.lab.current_research}.",
+                 profile.lab.remaining_hours),
+                ("builder_unavailable", "warning", "No idle builder.",
+                 min((b.remaining_hours for b in profile.builders), default=None)),
+                ("resource_shortfall", "info",
+                 f"Needs {candidate.cost:,} {candidate.resource_type.replace('_', ' ')}.", None),
+            ):
+                probe = reported.get((candidate.item_name, conflict_type)) or ScheduleConflict(
+                    item_name=candidate.item_name,
+                    conflict_type=conflict_type,  # type: ignore[arg-type]
+                    severity=severity,  # type: ignore[arg-type]
+                    message=message,
+                    safe_start_after_hours=safe_after,
+                )
+                if not _conflict_is_real(probe, candidate, profile, balances):
+                    continue
+                verified_conflicts.append(probe)
+                if (candidate.item_name, conflict_type) not in reported and conflict_type != "resource_shortfall":
+                    claim_audit.append(
+                        VillageClaimVerification(
+                            source_agent="war_scheduler",
+                            claim=f"No {conflict_type} conflict reported for {candidate.item_name}.",
+                            verdict="revised",
+                            reason=f"Deterministic check found it: {message}",
+                        )
+                    )
+
+        conflicts_by_item: dict[str, list[ScheduleConflict]] = {}
+        for conflict in verified_conflicts:
+            conflicts_by_item.setdefault(conflict.item_name, []).append(conflict)
         ranked_raw: list[tuple[int, UpgradePriorityItem]] = []
 
         category_weight = {"offense": 100, "lab": 90, "hero": 85, "defense": 70, "resource": 55}
@@ -201,7 +275,19 @@ def build_village_graph(
             prioritized.append(item)
 
         # Chief Reviewer claim verification
-        if economy.affordable_now:
+        truly_affordable = [
+            c.item_name for c in profile.upgrade_candidates if balances[c.resource_type] >= c.cost
+        ]
+        if set(economy.affordable_now) != set(truly_affordable):
+            claim_audit.append(
+                VillageClaimVerification(
+                    source_agent="economy",
+                    claim=f"Affordable upgrades: {', '.join(economy.affordable_now) or 'none'}",
+                    verdict="revised",
+                    reason=f"Balance check: affordable now are {', '.join(truly_affordable) or 'none'}.",
+                )
+            )
+        elif economy.affordable_now:
             blocked_affordable = [
                 name for name in economy.affordable_now if any(
                     c.conflict_type in {"hero_down_for_war", "lab_busy", "builder_unavailable"}
@@ -250,7 +336,7 @@ def build_village_graph(
         await _emit(trace_callback, run_id, "chief_reviewer", "completed", summary, is_mock)
         return {
             "prioritized_upgrades": prioritized,
-            "warnings": scheduler.conflicts,
+            "warnings": verified_conflicts,
             "claim_audit": claim_audit,
             "confidence_level": confidence,
             "summary": summary,

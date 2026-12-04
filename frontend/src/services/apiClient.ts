@@ -7,7 +7,8 @@ export const API_BASE_URL = (
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 65000,
+  // Live Ollama battle runs call 4 local models in sequence (~75 s measured on a 6 GB GPU).
+  timeout: 300000,
 });
 
 export class ApiRequestError extends Error {

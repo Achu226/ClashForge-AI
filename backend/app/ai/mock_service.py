@@ -3,6 +3,7 @@
 from typing import Any
 
 from app.ai.base import BaseAIService
+from app.schemas.screen import AttackReview, VillageHud
 from app.schemas.ai_provider import (
     AIProviderStatus,
     AIResponseEnvelope,
@@ -27,7 +28,18 @@ class MockAIService(BaseAIService):
             message="Running in clearly labeled Demo/Mock inference mode (no Ollama server required).",
         )
 
-    async def analyze_image(self, request: VisionPromptRequest) -> AIResponseEnvelope:
+    async def read_village_hud(self, image_path: str) -> VillageHud:
+        """Demo values (mock mode cannot read the screen)."""
+        return VillageHud(gold=1_000_000, elixir=1_000_000, dark_elixir=50_000, gems=500, builders_free=1, builders_total=6)
+
+    async def review_attack(self, image_path: str, plan: dict | None) -> AttackReview:
+        """Demo review (mock mode cannot read the screen)."""
+        return AttackReview(is_attack_result=True, stars=2, destruction_pct=88,
+                            good_points=["[DEMO] Funnel cleared before the main push."],
+                            mistakes=["[DEMO] Rage spells dropped before the troops arrived."],
+                            next_time=["[DEMO] Wait for the tank to reach the core, then rage."])
+
+    async def analyze_image(self, request: VisionPromptRequest, defenses=None) -> AIResponseEnvelope:
         """Produce structured ScoutReport JSON calibrated to screenshot metadata."""
         width = int(request.metadata.get("width", 1280))
         height = int(request.metadata.get("height", 720))

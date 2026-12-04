@@ -42,3 +42,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Private runtime data: screenshots of your village and other players, account data
+data/uploads/
+data/war_room.db

@@ -5,6 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from app.schemas.battle import BaseScreenshotMeta, BattleAnalysisResponse, BattleHistoryItem
+from app.schemas.screen import AttackReviewRecord
 from app.schemas.village import (
     BuilderSlot,
     HeroStatus,
@@ -18,11 +19,25 @@ from app.schemas.village import (
 )
 
 
-def default_village_profile(profile_id: str = "default") -> VillageProfile:
-    """Create a realistic TH15 starter village profile for first-time setup."""
+def empty_village_profile(profile_id: str = "default") -> VillageProfile:
+    """First-run profile with no invented data: the player enters their own village."""
     return VillageProfile(
         profile_id=profile_id,
-        player_name="Commander Valyr",
+        player_name="My village",
+        town_hall_level=1,
+        lab=LabStatus(),
+        # Storage capacity must be > 0 in the schema; 1 means "not entered yet".
+        resources=ResourceInventory(
+            gold=0, gold_capacity=1, elixir=0, elixir_capacity=1, dark_elixir=0, dark_elixir_capacity=1
+        ),
+    )
+
+
+def example_village_profile(profile_id: str = "default") -> VillageProfile:
+    """EXAMPLE TH15 village with made-up numbers, for demos and tests only (POST /village/profile/example)."""
+    return VillageProfile(
+        profile_id=profile_id,
+        player_name="Example village (made-up data)",
         town_hall_level=15,
         heroes=[
             HeroStatus(name="Barbarian King", current_level=84, max_level_for_th=90, is_upgrading=False),
@@ -173,6 +188,13 @@ class WarRoomRepository:
                     updated_at TEXT NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS attack_reviews (
+                    review_id TEXT PRIMARY KEY,
+                    upload_id TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS village_runs (
                     run_id TEXT PRIMARY KEY,
                     profile_id TEXT NOT NULL,
@@ -293,8 +315,27 @@ class WarRoomRepository:
             for row in rows
         ]
 
+    def latest_battle_run(self) -> BattleAnalysisResponse | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT payload_json FROM battle_runs ORDER BY created_at DESC LIMIT 1").fetchone()
+        return BattleAnalysisResponse.model_validate_json(row["payload_json"]) if row else None
+
+    def save_review(self, review: AttackReviewRecord) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO attack_reviews (review_id, upload_id, payload_json, created_at) VALUES (?, ?, ?, ?)",
+                (review.review_id, review.upload_id, review.model_dump_json(), review.created_at.isoformat()),
+            )
+
+    def list_reviews(self, limit: int = 20) -> list[AttackReviewRecord]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT payload_json FROM attack_reviews ORDER BY created_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [AttackReviewRecord.model_validate_json(r["payload_json"]) for r in rows]
+
     def get_or_seed_village_profile(self, profile_id: str = "default") -> VillageProfile:
-        """Return stored village profile or seed a default one on first access."""
+        """Return stored village profile or seed an empty one on first access."""
         with self._connect() as conn:
             row = conn.execute(
                 "SELECT payload_json FROM village_profiles WHERE profile_id = ?",
@@ -303,7 +344,7 @@ class WarRoomRepository:
         if row is not None:
             return VillageProfile.model_validate_json(row["payload_json"])
 
-        seeded = default_village_profile(profile_id)
+        seeded = empty_village_profile(profile_id)
         self.save_village_profile(seeded)
         return seeded
 

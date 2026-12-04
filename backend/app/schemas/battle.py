@@ -34,6 +34,7 @@ class DefenseDetection(BaseModel):
     threat_level: Literal["high", "medium", "low"]
     confidence: float = Field(..., ge=0.0, le=1.0)
     evidence_note: str
+    box: list[int] | None = Field(default=None, description="Detector box x1, y1, x2, y2 in screenshot pixels.")
 
 
 class ScoutReport(BaseModel):

@@ -2,7 +2,7 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from app.schemas.common import InferenceMode
 
@@ -11,8 +11,8 @@ class AIConfig(BaseModel):
     """Runtime AI configuration driven by environment variables (no hardcoded models)."""
 
     mode: InferenceMode = Field(
-        default="mock",
-        description="Active inference backend: 'ollama' for live local inference or 'mock' for demo mode.",
+        default="ollama",
+        description="Active inference backend: 'ollama' for live local inference, 'mock' only for tests/offline demo.",
     )
     ollama_base_url: str = Field(
         default="http://localhost:11434",
@@ -26,7 +26,19 @@ class AIConfig(BaseModel):
         default=None,
         description="Configured Ollama text/reasoning model name for agent synthesis.",
     )
+    agent_models: dict[str, str] = Field(
+        default_factory=dict,
+        description="Per-agent model override keyed by response schema name (e.g. 'TacticianPlan').",
+    )
     timeout_seconds: float = Field(default=60.0, gt=0.0, le=300.0)
+    detector_path: str | None = Field(
+        default=None, description="ONNX defense detector for the Scout (ollama mode); None disables it."
+    )
+    claude_api_key: SecretStr | None = Field(
+        default=None, description="Anthropic API key; when set, Claude runs the planning agents (local = backup)."
+    )
+    claude_model: str = "claude-opus-5-5"
+    claude_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
 
 
 class AIProviderStatus(BaseModel):

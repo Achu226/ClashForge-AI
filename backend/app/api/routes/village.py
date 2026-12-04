@@ -14,7 +14,7 @@ async def get_village_profile(
     profile_id: str = Query(default="default"),
     service: VillageService = Depends(get_village_service),
 ) -> VillageProfile:
-    """Fetch the player's village profile (seeds a realistic TH15 default on first call)."""
+    """Fetch the player's village profile (an empty one on first call)."""
     return service.get_profile(profile_id=profile_id)
 
 
@@ -25,6 +25,15 @@ async def update_village_profile(
 ) -> VillageProfile:
     """Persist an updated player village profile."""
     return service.update_profile(profile)
+
+
+@router.post("/profile/example", response_model=VillageProfile)
+async def load_example_village_profile(
+    profile_id: str = Query(default="default"),
+    service: VillageService = Depends(get_village_service),
+) -> VillageProfile:
+    """Overwrite the profile with an EXAMPLE TH15 village (made-up data, for demos)."""
+    return service.load_example_profile(profile_id=profile_id)
 
 
 @router.post("/analyze", response_model=VillagePlanResponse)

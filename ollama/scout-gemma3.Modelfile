@@ -1,0 +1,5 @@
+# coc-scout-gemma3 : alternative Scout (different base than the Tactician; costs a model load per battle). War Room agent model. Instructions come from agents/prompts/system_prompts.py on every call;
+# examples come from data/scout.jsonl (made by make_dataset.py). Build with build.ps1.
+FROM gemma3:4b
+PARAMETER num_ctx 8192
+PARAMETER temperature 0
