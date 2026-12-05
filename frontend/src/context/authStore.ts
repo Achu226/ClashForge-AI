@@ -10,7 +10,7 @@ export interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<UserPublic>;
   signup: (payload: SignupPayload) => Promise<UserPublic>;
   loginDemo: () => Promise<UserPublic>;
-  loginGoogle: (credential: string) => Promise<UserPublic>;
+  loginGoogle: () => Promise<UserPublic>;
   logout: () => Promise<void>;
 }
 

@@ -1,92 +1,58 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import { AuthContext } from './authStore';
+import { auth } from '../services/firebase';
 import {
-  clearStoredToken,
-  demoLoginUser,
-  fetchAuthProviders,
-  fetchCurrentUser,
-  getStoredToken,
+  DEMO_USER,
   googleLoginUser,
+  isDemoSession,
+  loginEnabled,
   loginUser,
   logoutUser,
-  setStoredToken,
+  setDemoSession,
   signupUser,
+  toUserPublic,
 } from '../services/authApi';
 import type { AuthProvidersStatus, LoginPayload, SignupPayload, UserPublic } from '../types/auth';
 
+// Firebase sends the reset emails itself, so no SMTP setup is needed.
+const providers: AuthProvidersStatus = {
+  google_enabled: loginEnabled,
+  google_client_id: null,
+  smtp_configured: loginEnabled,
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<UserPublic | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [providers, setProviders] = useState<AuthProvidersStatus>({
-    google_enabled: false,
-    google_client_id: null,
-    smtp_configured: false,
-  });
+  const [user, setUser] = useState<UserPublic | null>(isDemoSession() ? DEMO_USER : null);
+  const [loading, setLoading] = useState<boolean>(auth !== null);
 
   useEffect(() => {
-    let active = true;
-    const bootstrap = async () => {
-      try {
-        const prov = await fetchAuthProviders();
-        if (active) setProviders(prov);
-      } catch {
-        // fallback defaults
-      }
-
-      const token = getStoredToken();
-      if (!token) {
-        if (active) setLoading(false);
-        return;
-      }
-
-      try {
-        const me = await fetchCurrentUser();
-        if (active) setUser(me);
-      } catch {
-        clearStoredToken();
-        if (active) setUser(null);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void bootstrap();
-    return () => {
-      active = false;
-    };
+    if (!auth) return;
+    return onAuthStateChanged(auth, (u) => {
+      setUser(u ? toUserPublic(u) : isDemoSession() ? DEMO_USER : null);
+      setLoading(false);
+    });
   }, []);
 
-  const login = useCallback(async (payload: LoginPayload): Promise<UserPublic> => {
-    const res = await loginUser(payload);
-    setStoredToken(res.access_token, payload.remember_me);
-    setUser(res.user);
-    return res.user;
+  const signedIn = useCallback((u: UserPublic): UserPublic => {
+    setDemoSession(false);
+    setUser(u);
+    return u;
   }, []);
 
-  const signup = useCallback(async (payload: SignupPayload): Promise<UserPublic> => {
-    const res = await signupUser(payload);
-    setStoredToken(res.access_token, true);
-    setUser(res.user);
-    return res.user;
-  }, []);
+  const login = useCallback(async (p: LoginPayload) => signedIn(await loginUser(p)), [signedIn]);
+  const signup = useCallback(async (p: SignupPayload) => signedIn(await signupUser(p)), [signedIn]);
+  const loginGoogle = useCallback(async () => signedIn(await googleLoginUser()), [signedIn]);
 
+  // Demo: no account; the laptop's backend serves it as its local user.
   const loginDemo = useCallback(async (): Promise<UserPublic> => {
-    const res = await demoLoginUser();
-    setStoredToken(res.access_token, true);
-    setUser(res.user);
-    return res.user;
-  }, []);
-
-  const loginGoogle = useCallback(async (credential: string): Promise<UserPublic> => {
-    const res = await googleLoginUser(credential);
-    setStoredToken(res.access_token, true);
-    setUser(res.user);
-    return res.user;
+    setDemoSession(true);
+    setUser(DEMO_USER);
+    return DEMO_USER;
   }, []);
 
   const logout = useCallback(async (): Promise<void> => {
     await logoutUser();
-    clearStoredToken();
     setUser(null);
   }, []);
 

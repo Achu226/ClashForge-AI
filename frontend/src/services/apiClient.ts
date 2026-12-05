@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios';
+import { auth } from './firebase';
 import type { AIProviderStatus, ApiError, HealthResponse } from '../types/contracts';
 
 export const API_BASE_URL = (
@@ -11,17 +12,10 @@ export const apiClient = axios.create({
   timeout: 300000,
 });
 
-apiClient.interceptors.request.use((config) => {
-  try {
-    const token =
-      localStorage.getItem('clashforge_auth_token') ||
-      sessionStorage.getItem('clashforge_auth_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  } catch {
-    // ignore storage access errors
-  }
+// Firebase ID token of the signed-in user: the backend checks it and keeps this user's data in Supabase.
+apiClient.interceptors.request.use(async (config) => {
+  const token = await auth?.currentUser?.getIdToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 

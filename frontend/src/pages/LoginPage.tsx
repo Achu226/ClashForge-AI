@@ -1,26 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Compass, Eye, EyeOff, Loader2, Lock, Mail, Sparkles } from 'lucide-react';
 import { AuthShell } from '../components/auth/AuthShell';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/authStore';
 import { extractApiError } from '../services/apiClient';
-
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize: (cfg: {
-            client_id: string;
-            callback: (resp: { credential?: string }) => void;
-          }) => void;
-          renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
-        };
-      };
-    };
-  }
-}
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -35,7 +19,6 @@ export function LoginPage() {
   const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
-  const googleBtnRef = useRef<HTMLDivElement | null>(null);
 
   const fromPath = (location.state as { from?: string } | null)?.from || '/';
 
@@ -44,49 +27,6 @@ export function LoginPage() {
       navigate(fromPath, { replace: true });
     }
   }, [isAuthenticated, navigate, fromPath]);
-
-  // Load official Google Identity Services if configured
-  useEffect(() => {
-    if (!providers.google_enabled || !providers.google_client_id || !googleBtnRef.current) {
-      return;
-    }
-
-    const initGoogle = () => {
-      if (!window.google?.accounts?.id || !googleBtnRef.current || !providers.google_client_id) return;
-      window.google.accounts.id.initialize({
-        client_id: providers.google_client_id,
-        callback: (resp) => {
-          if (!resp.credential) return;
-          setError(null);
-          setSubmitting(true);
-          void loginGoogle(resp.credential)
-            .then(() => navigate(fromPath, { replace: true }))
-            .catch((err) => setError(extractApiError(err).message))
-            .finally(() => setSubmitting(false));
-        },
-      });
-      googleBtnRef.current.innerHTML = '';
-      window.google.accounts.id.renderButton(googleBtnRef.current, {
-        theme: 'outline',
-        size: 'large',
-        shape: 'pill',
-        width: 360,
-        text: 'continue_with',
-      });
-    };
-
-    if (window.google?.accounts?.id) {
-      initGoogle();
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = initGoogle;
-    document.head.appendChild(script);
-  }, [providers.google_enabled, providers.google_client_id, loginGoogle, navigate, fromPath]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,11 +61,22 @@ export function LoginPage() {
     }
   };
 
-  const handleUnconfiguredGoogle = () => {
+  const handleGoogle = async () => {
     setError(null);
-    setInfoMsg(
-      'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID to .env on the backend to enable official Google OAuth.',
-    );
+    setInfoMsg(null);
+    if (!providers.google_enabled) {
+      setInfoMsg('Google Sign-In is not set up yet. Add the VITE_FIREBASE_* values to frontend/.env.local.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await loginGoogle();
+      navigate(fromPath, { replace: true });
+    } catch (err) {
+      setError(extractApiError(err).message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -262,20 +213,17 @@ export function LoginPage() {
           )}
         </Button>
 
-        {providers.google_enabled && providers.google_client_id ? (
-          <div ref={googleBtnRef} className="flex justify-center pt-1" />
-        ) : (
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            onClick={handleUnconfiguredGoogle}
-            className="w-full rounded-full"
-          >
-            <Sparkles className="h-4 w-4 text-sky-700" />
-            Continue with Google
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          onClick={handleGoogle}
+          disabled={submitting}
+          className="w-full rounded-full"
+        >
+          <Sparkles className="h-4 w-4 text-sky-700" />
+          Continue with Google
+        </Button>
       </div>
 
       <p className="mt-6 text-center text-xs text-slate-600">
