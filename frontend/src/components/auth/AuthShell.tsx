@@ -45,7 +45,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#e8f2f9] px-4 py-10">
       {/* Sunlit Kingdom Video Background */}
-      <div ref={meadowRef} className="pointer-events-none fixed -inset-6 z-0">
+      <div ref={meadowRef} aria-hidden="true" className="pointer-events-none fixed -inset-6 z-0">
         <video
           autoPlay
           loop
@@ -66,7 +66,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Parallax Clouds */}
-      <div ref={cloudsRef} className="pointer-events-none fixed inset-0 z-10 opacity-85">
+      <div ref={cloudsRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-10 opacity-85">
         <StoryClouds />
       </div>
 
@@ -80,7 +80,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Centered Glass Authentication Card */}
-      <motion.div
+      <motion.main
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
@@ -94,7 +94,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           />
         </div>
         {children}
-      </motion.div>
+      </motion.main>
     </div>
   );
 }

@@ -129,6 +129,7 @@ export function AgentWarRoomPage() {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">Agent War Room</h1>
       {health?.ai_mode === 'mock' && <DemoModeBanner message={health.ai_provider_detail} />}
 
       {/* LangGraph Arcane Leyline Pipelines */}

@@ -163,6 +163,7 @@ export function VillageProfilePanel({
                   <div className="flex items-center gap-2 font-mono">
                     <input
                       type="number"
+                      aria-label={`${label} amount`}
                       min={0}
                       max={cap}
                       value={profile.resources[key]}

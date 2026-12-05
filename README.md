@@ -92,6 +92,21 @@ cd mobile; flutter test                                  # app tests
 - `COC_AI_MODE=mock` in `.env` runs scripted answers without a GPU (tests, offline demo).
 - The web dashboard in `frontend/` (React + Vite): `npm install`, then `npm run dev`.
 
+## Accessibility
+
+- The website passes an axe-core audit with 0 violations on all 9 pages (login, signup, password reset, home, War
+  Camp, Builder's Forge, Agent War Room, Chief's Hall, monitor): labelled inputs, one `h1` and ordered headings per
+  page, `main` landmarks, readable contrast, keyboard-reachable scroll areas, alt text on images.
+- `npm run lint` enforces this with `eslint-plugin-jsx-a11y` (strict rules), and CI runs it on every push.
+- The phone app uses large text and chunky touch targets, and its custom buttons and toggles carry Flutter
+  `Semantics` (button, enabled, selected) for TalkBack.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push: backend and agent tests (pytest, mock AI), website lint
+(accessibility included), typecheck, build and tests, phone app `flutter analyze` and tests, and a gitleaks secret
+scan. Security notes: [SECURITY.md](SECURITY.md).
+
 ## Known limits
 
 - The detector was trained on TH13 and a few TH16/17 bases and knows 16 defense types.

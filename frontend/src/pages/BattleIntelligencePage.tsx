@@ -24,6 +24,7 @@ export function BattleIntelligencePage() {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">War Camp: battle plans</h1>
       {error && <ErrorAlert message={error} />}
 
       {/* 3-Column Tactical Workspace */}

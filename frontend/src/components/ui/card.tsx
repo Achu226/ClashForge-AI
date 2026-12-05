@@ -25,15 +25,17 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
   );
 }
 
-export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
+export function CardTitle({ className, children, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3
+    <h2
       className={cn(
         'font-display text-sm font-semibold tracking-tight text-slate-900',
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+    </h2>
   );
 }
 

@@ -28,6 +28,7 @@ export function VillageIntelligencePage() {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">Builder's Forge: village plan</h1>
       {error && <ErrorAlert message={error} />}
 
       <VillageHudPanel />

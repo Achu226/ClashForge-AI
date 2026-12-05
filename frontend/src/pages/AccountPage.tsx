@@ -116,6 +116,7 @@ export function AccountPage() {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">Chief's Hall: your account</h1>
       {error && <ErrorAlert message={error} />}
 
       <Card>

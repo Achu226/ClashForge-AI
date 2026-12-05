@@ -190,7 +190,7 @@ export function VillagePlanView({
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Upgrade plan table">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b-2 border-slate-900/12 font-display text-[11px] uppercase tracking-wider text-slate-600">

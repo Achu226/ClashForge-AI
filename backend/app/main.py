@@ -37,8 +37,9 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        # only what the website, phone app and bubble send
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "X-War-Room-Key"],
     )
 
     application.add_middleware(RemoteGuard)  # added last = runs first: no key, no access from outside the laptop

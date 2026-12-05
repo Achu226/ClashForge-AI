@@ -26,3 +26,13 @@ def test_tunnel_needs_the_key_and_never_gets_it(client: TestClient, monkeypatch:
     with pytest.raises(Exception):
         with client.websocket_connect("/ws/live", headers=TUNNEL):
             pass
+
+
+def test_cors_allows_only_the_headers_the_apps_send(client: TestClient) -> None:
+    origin = get_settings().cors_origins[0]
+    ask = {"origin": origin, "access-control-request-method": "POST"}
+    ok = client.options("/api/v1/battle/upload", headers=ask | {"access-control-request-headers": "authorization"})
+    assert ok.status_code == 200 and ok.headers["access-control-allow-origin"] == origin
+    assert client.options("/api/v1/battle/upload", headers=ask | {"access-control-request-headers": "x-evil"}).status_code == 400
+    bad = {"origin": "https://evil.example", "access-control-request-method": "GET"}
+    assert client.options("/health", headers=bad).status_code == 400

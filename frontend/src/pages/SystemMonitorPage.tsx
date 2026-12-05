@@ -34,10 +34,10 @@ export function SystemMonitorPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-white">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900">
             Watchtower · Realm Telemetry
           </h1>
-          <p className="font-mono text-xs text-stone-400">Target API: {API_BASE_URL}</p>
+          <p className="font-mono text-xs text-slate-600">Target API: {API_BASE_URL}</p>
         </div>
         <Button
           variant="secondary"
