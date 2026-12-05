@@ -22,7 +22,10 @@ class WarRoomApi(private val baseUrl: String, private val key: String? = null) {
      *  or other. For a base, [onPlan] gets the Tactician's plan ~4 s before the checked result. */
     fun analyze(screen: Bitmap, townHall: Int, heroes: List<String>, playstyle: String,
                 onMarks: (JSONObject) -> Unit, onPlan: (JSONObject) -> Unit): JSONObject {
-        val jpeg = ByteArrayOutputStream().also { screen.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        // 1280 px wide, q75: ~200 KB instead of ~1.1 MB, so the internet tunnel uploads 5x faster. Same readings in tests
+        // (the defense detector works at 1024 px; village digits are read from fractional crops).
+        val small = if (screen.width > 1280) Bitmap.createScaledBitmap(screen, 1280, screen.height * 1280 / screen.width, true) else screen
+        val jpeg = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 75, it) }.toByteArray()
         val uploadId = upload(jpeg).getString("upload_id")
         val body = JSONObject()
             .put("upload_id", uploadId)
