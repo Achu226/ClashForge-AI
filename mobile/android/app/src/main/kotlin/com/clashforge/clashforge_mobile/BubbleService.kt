@@ -79,6 +79,7 @@ class BubbleService : Service() {
     private val onFrames = Handler(frames.looper)
     @Volatile private var tracker: BaseTracker? = null  // follows the base the marks were drawn on
     private var trackedAt = 0L  // timestamp of the last frame tracked
+    private var lostSince = 0L  // when the tracker last lost the base (0 = it sees it)
     private val trackLoop = object : Runnable {
         override fun run() {
             val t = tracker
@@ -94,6 +95,11 @@ class BubbleService : Service() {
                     val f = fullW.toFloat() / t.w
                     val s = t.scale; val ox = t.tx * f; val oy = t.ty * f; val lost = t.lost
                     main.post { (marks as? MarksView)?.move(s, ox, oy, lost) }
+                    lostSince = if (!lost) 0L else lostSince.takeIf { it > 0 } ?: System.currentTimeMillis()
+                }
+                // Gone 2 s (left the base, loading screen): drop the marks, or a look-alike base (home) gets them.
+                if (lostSince > 0 && System.currentTimeMillis() - lostSince > 2000) {
+                    lostSince = 0L; tracker = null; main.post { removeMarks() }; return
                 }
             }
             onFrames.postDelayed(this, 160)
@@ -312,6 +318,7 @@ class BubbleService : Service() {
         onFrames.post {  // the marks are drawn on this screenshot: the tracker follows it from here
             val (g, h) = BaseTracker.smallGray(bmp.width, bmp.height) { x, y -> bmp.getPixel(x, y) }
             tracker = BaseTracker(BaseTracker.prepare(g, BaseTracker.W, h), BaseTracker.W, h)
+            lostSince = 0L
         }
         val started = System.currentTimeMillis()
         val tick = object : Runnable {
@@ -398,8 +405,7 @@ class BubbleService : Service() {
 
     private fun removeMarks() {
         main.removeCallbacks(clearMarks)
-        onFrames.removeCallbacks(trackLoop)
-        tracker = null
+        onFrames.removeCallbacks(trackLoop)  // keep [tracker]: showMarks clears old marks after grab() built it
         marks?.let { runCatching { wm.removeView(it) } }
         marks = null
     }

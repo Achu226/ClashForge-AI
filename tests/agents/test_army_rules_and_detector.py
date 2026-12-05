@@ -208,3 +208,10 @@ def test_critic_notes_naming_locked_units_are_caught() -> None:
     assert locked_mentions("Drop Apprentice Warden behind the Golems", 13, []) == []
     assert locked_mentions("Baby Dragons on the left", 8, []) == ["Baby Dragon"]
     assert locked_mentions("Funnel with Giants, then Rage the Wizards", 7, []) == []
+
+
+def test_only_one_town_hall_and_eagle_kept() -> None:
+    boxes = [{"label": "townhall", "score": 0.9, "box": [0, 0, 10, 10]}, {"label": "th13", "score": 0.5, "box": [90, 90, 99, 99]},
+             {"label": "eagle", "score": 0.4, "box": [50, 0, 60, 10]}, {"label": "eagle", "score": 0.7, "box": [0, 50, 10, 60]}]
+    names = [(d.name, d.confidence) for d in to_defenses(boxes)]
+    assert names == [("Town Hall", 0.9), ("Eagle Artillery", 0.7)]

@@ -127,6 +127,14 @@ def to_defenses(detections: list[dict]) -> list[DefenseDetection]:
     """Map detector boxes to the Scout schema; sectors are relative to the centre of the detected base."""
     if not detections:
         return []
+    # A base has one Town Hall and one Eagle: keep the surest box (live TH17 run read a decoration as a 2nd Town Hall).
+    best: dict[str, dict] = {}
+    for d in detections:
+        name = CLASS_INFO.get(d["label"], (d["label"],))[0]
+        if name in ("Town Hall", "Eagle Artillery") and (name not in best or d["score"] > best[name]["score"]):
+            best[name] = d
+    detections = [d for d in detections
+                  if CLASS_INFO.get(d["label"], (d["label"],))[0] not in best or d is best[CLASS_INFO[d["label"]][0]]]
     centres = [((d["box"][0] + d["box"][2]) / 2, (d["box"][1] + d["box"][3]) / 2) for d in detections]
     cx = sum(p[0] for p in centres) / len(centres)
     cy = sum(p[1] for p in centres) / len(centres)

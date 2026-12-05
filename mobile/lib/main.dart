@@ -779,8 +779,8 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
     if (all == null) {
       return [_Panel(title: 'Base layouts', child: _basesNote.isEmpty ? const SizedBox() : _note(_basesNote, onRetry: _loadBases))];
     }
-    final ths = {for (final b in all) b['town_hall'] as int}.toList()..sort();
-    final th = _baseTh ?? ((_acc?['town_hall'] as int?) ?? 12).clamp(ths.first, ths.last);
+    final ths = {for (final b in all) b['town_hall'] as int}.toList()..sort((a, b) => b - a); // high THs first: on screen
+    final th = _baseTh ?? ((_acc?['town_hall'] as int?) ?? 12).clamp(ths.last, ths.first);
     final shown = [for (final b in all) if (b['town_hall'] == th) b as Map<String, dynamic>];
     return [
       _Panel(
