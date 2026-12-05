@@ -53,6 +53,11 @@ class Settings(BaseSettings):
     relay_topic: str | None = Field(default=None, alias="WAR_ROOM_RELAY_TOPIC")
     tunnel_url_file: Path = Field(default=PROJECT_ROOT / "data" / "tunnel_url.txt", alias="WAR_ROOM_TUNNEL_FILE")
 
+    # Login and user data: Firebase checks who signs in (Google), Supabase keeps each user's data. Unset = local only.
+    firebase_project_id: str | None = Field(default=None, alias="FIREBASE_PROJECT_ID")
+    supabase_url: str | None = Field(default=None, alias="SUPABASE_URL")
+    supabase_secret_key: SecretStr | None = Field(default=None, alias="SUPABASE_SECRET_KEY")
+
     db_path: Path = Field(default=PROJECT_ROOT / "data" / "war_room.db", alias="WAR_ROOM_DB_PATH")
     upload_dir: Path = Field(default=PROJECT_ROOT / "data" / "uploads", alias="WAR_ROOM_UPLOAD_DIR")
     samples_dir: Path = Field(default=PROJECT_ROOT / "data" / "samples", alias="WAR_ROOM_SAMPLES_DIR")

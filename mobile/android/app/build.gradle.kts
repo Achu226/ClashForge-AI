@@ -4,6 +4,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Google login: Firebase reads app/google-services.json (download from the Firebase console; kept out of git).
+// Without the file the app still builds and the login page says Firebase is not set up.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 android {
     namespace = "com.clashforge.clashforge_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -50,4 +54,6 @@ flutter {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")  // BaseTracker unit test
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))  // same BoM as the firebase_core plugin
+    implementation("com.google.firebase:firebase-auth")  // the bubble and widget send the login token too
 }

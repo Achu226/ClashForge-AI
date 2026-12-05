@@ -7,12 +7,15 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
 
 /** War Room backend calls. [key] is set when going through the internet tunnel (see [Link]). */
 class WarRoomApi(private val baseUrl: String, private val key: String? = null) {
@@ -71,7 +74,7 @@ class WarRoomApi(private val baseUrl: String, private val key: String? = null) {
             requestMethod = "POST"; doOutput = true
             connectTimeout = 10_000; readTimeout = 300_000  // a battle run takes ~15 s; slack for a busy laptop
             setRequestProperty("Content-Type", contentType)
-            key?.let { setRequestProperty("X-War-Room-Key", it) }
+            auth()
             setFixedLengthStreamingMode(body.size)
         }
 
@@ -103,7 +106,7 @@ class WarRoomApi(private val baseUrl: String, private val key: String? = null) {
     fun call(method: String, path: String): Pair<Int, String> {
         val conn = (URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method; connectTimeout = 10_000; readTimeout = 30_000
-            key?.let { setRequestProperty("X-War-Room-Key", it) }
+            auth()
         }
         try {
             val code = conn.responseCode
@@ -117,7 +120,7 @@ class WarRoomApi(private val baseUrl: String, private val key: String? = null) {
     fun bytes(path: String): ByteArray {
         val conn = (URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000; readTimeout = 30_000
-            key?.let { setRequestProperty("X-War-Room-Key", it) }
+            auth()
         }
         try {
             if (conn.responseCode !in 200..299) throw IOException("HTTP ${conn.responseCode}")
@@ -125,6 +128,14 @@ class WarRoomApi(private val baseUrl: String, private val key: String? = null) {
         } finally {
             conn.disconnect()
         }
+    }
+
+    /** The tunnel key, and who is signed in: the Google user's Firebase ID token (Firebase refreshes it near expiry). */
+    private fun HttpURLConnection.auth() {
+        key?.let { setRequestProperty("X-War-Room-Key", it) }
+        runCatching {  // no Firebase app or nobody signed in: no token (the laptop's own website works without one)
+            FirebaseAuth.getInstance().currentUser?.let { Tasks.await(it.getIdToken(false), 15, TimeUnit.SECONDS).token }
+        }.getOrNull()?.let { setRequestProperty("Authorization", "Bearer $it") }
     }
 
     private fun errorMessage(text: String): String = runCatching {

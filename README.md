@@ -51,6 +51,16 @@ created in `.env` on first run), and pairing only works over USB. The quick-tunn
 restarts: the laptop posts the new one, signed with the key, to a private ntfy.sh topic the phone reads. The laptop
 must be on with `start.bat` running.
 
+## Google login and user data (Firebase + Supabase)
+
+The app signs in with Google through Firebase and sends the Firebase ID token with every War Room call (also from the
+bubble). The laptop checks the token against Google's keys and keeps that user's data in Supabase: profile, linked
+accounts with their fetched player data, village readings, battle plans, attack reviews, village plans (tables in
+`backend/supabase/schema.sql`, row-level security on, only the laptop's secret key can read them). Screenshots stay on
+the laptop. Set `FIREBASE_PROJECT_ID`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env` and put the Firebase
+`google-services.json` in `mobile/android/app/`. With them unset, there is no login and data stays in the local SQLite
+file. Through the tunnel, a signed-in user is required; the laptop's own website works without one (user `local`).
+
 ## Base layouts
 
 `backend\.venv\Scripts\python.exe backend\scripts\fetch_layouts.py` downloads one war, farming and hybrid base per

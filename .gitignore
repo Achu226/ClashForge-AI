@@ -49,3 +49,6 @@ data/war_room.db
 data/tunnel_url.txt
 # Base layout pictures: downloaded from clashofclans-layouts.com by start.bat (their work, not redistributed here)
 data/layouts/th*/
+
+# Firebase app config (download from the Firebase console)
+mobile/android/app/google-services.json

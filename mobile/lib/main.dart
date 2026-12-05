@@ -1,11 +1,26 @@
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 /// Settings screen. The floating bubble, screen capture and backend calls live in native Android code
 /// (BubbleService.kt), because drawing over Clash of Clans needs an Android overlay service.
-void main() => runApp(const WarRoomApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp(); // reads android/app/google-services.json
+    _firebaseOk = true;
+  } catch (_) {
+    // no google-services.json yet: Google login is off, the app works as before (laptop data, no user)
+  }
+  runApp(const WarRoomApp());
+}
+
+var _firebaseOk = false;
+Future<void>? _googleReady; // GoogleSignIn.initialize may run only once
 
 const _channel = MethodChannel('warroom');
 const _heroes = ['Barbarian King', 'Archer Queen', 'Grand Warden', 'Royal Champion', 'Minion Prince', 'Dragon Duke'];
@@ -48,7 +63,99 @@ class WarRoomApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: _gold, brightness: Brightness.dark, primary: _gold),
           useMaterial3: true,
         ),
-        home: const SettingsPage(),
+        home: !_firebaseOk
+            ? const SettingsPage()
+            : StreamBuilder<User?>(
+                stream: FirebaseAuth.instance.authStateChanges(),
+                builder: (_, s) => s.connectionState == ConnectionState.waiting
+                    ? const Scaffold(backgroundColor: _woodDark, body: Center(child: CircularProgressIndicator()))
+                    : s.data == null
+                        ? const LoginPage()
+                        : const SettingsPage(),
+              ),
+      );
+}
+
+/// Sign in with Google (Firebase). The War Room then keeps this user's data in Supabase.
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  bool _busy = false;
+  String _note = '';
+
+  Future<void> _signIn() async {
+    setState(() {
+      _busy = true;
+      _note = '';
+    });
+    try {
+      await (_googleReady ??= GoogleSignIn.instance.initialize()); // web client id: from google-services.json
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      await FirebaseAuth.instance.signInWithCredential(GoogleAuthProvider.credential(idToken: idToken));
+      // authStateChanges swaps this page for the War Room
+    } on GoogleSignInException catch (e) {
+      _note = e.code == GoogleSignInExceptionCode.canceled ? 'Sign-in cancelled.' : 'Google sign-in failed: ${e.description ?? e.code.name}';
+    } catch (e) {
+      _note = 'Sign-in failed: $e';
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_wood, _woodDark]),
+          ),
+          padding: const EdgeInsets.all(28),
+          child: SafeArea(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Center(
+                child: Container(
+                  width: 110,
+                  height: 110,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [_gold, _goldDeep]),
+                    border: Border.all(color: _ink, width: 4),
+                    boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 10, offset: Offset(0, 4))],
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text('⚔', style: TextStyle(fontSize: 56, color: _ink)),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text('CLASHFORGE', textAlign: TextAlign.center, style: _display(40, _gold)),
+              Text('WAR ROOM · 5 AI agents', textAlign: TextAlign.center, style: _display(18, Colors.white70)),
+              const SizedBox(height: 36),
+              _Panel(
+                title: 'Welcome, Chief',
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Text('Sign in to keep your battle plans, village readings and linked accounts safe in your own account.',
+                      style: TextStyle(color: Colors.white, height: 1.35)),
+                  const SizedBox(height: 16),
+                  _ChunkyButton(
+                    label: _busy ? 'SIGNING IN…' : 'SIGN IN WITH GOOGLE',
+                    icon: Icons.login,
+                    top: _green,
+                    bottom: _greenDark,
+                    onTap: _busy ? null : _signIn,
+                  ),
+                  if (_note.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(_note, textAlign: TextAlign.center, style: TextStyle(color: _gold, fontWeight: FontWeight.w600)),
+                  ],
+                ]),
+              ),
+            ]),
+          ),
+        ),
       );
 }
 
@@ -1173,6 +1280,15 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
             Text('WAR ROOM · 5 AI agents', style: _display(15, Colors.white70)),
           ]),
         ),
+        if (_firebaseOk && FirebaseAuth.instance.currentUser != null)
+          IconButton(
+            tooltip: 'Sign out (${FirebaseAuth.instance.currentUser!.email ?? 'Google'})',
+            icon: const Icon(Icons.logout, color: Colors.white70),
+            onPressed: () async {
+              await GoogleSignIn.instance.signOut();
+              await FirebaseAuth.instance.signOut(); // back to the login page
+            },
+          ),
       ]);
 
   Widget _townHallPicker() => SizedBox(

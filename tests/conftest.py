@@ -24,6 +24,8 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("WAR_ROOM_DB_PATH", str(tmp_path / "test_war_room.db"))
     monkeypatch.setenv("WAR_ROOM_UPLOAD_DIR", str(tmp_path / "uploads"))
     monkeypatch.setenv("WAR_ROOM_SAMPLES_DIR", str(tmp_path / "samples"))
+    for name in ("SUPABASE_URL", "SUPABASE_SECRET_KEY", "FIREBASE_PROJECT_ID"):  # never the real ones from .env
+        monkeypatch.setenv(name, "")
 
     get_settings.cache_clear()
     get_repository.cache_clear()

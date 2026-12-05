@@ -6,6 +6,7 @@ from app.ai.base import BaseAIService
 from app.ai.factory import create_ai_service
 from app.core.config import Settings, get_settings
 from app.db.database import WarRoomRepository
+from app.db.supabase_repo import SupabaseRepository
 from app.services.battle_service import BattleService
 from app.services.village_service import VillageService
 from app.services.ws_manager import ws_manager
@@ -13,8 +14,10 @@ from app.services.ws_manager import ws_manager
 
 @lru_cache
 def get_repository() -> WarRoomRepository:
-    """Return singleton SQLite repository initialized from Settings."""
+    """Supabase (each user's data) when SUPABASE_URL and SUPABASE_SECRET_KEY are set, else the local SQLite file."""
     settings = get_settings()
+    if settings.supabase_url and settings.supabase_secret_key:
+        return SupabaseRepository(settings.db_path, settings.supabase_url, settings.supabase_secret_key.get_secret_value())
     return WarRoomRepository(settings.db_path)
 
 

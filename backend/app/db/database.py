@@ -216,6 +216,9 @@ class WarRoomRepository:
                 """
             )
 
+    def ensure_user(self, claims: dict) -> None:
+        """Signed-in users live in Supabase (SupabaseRepository); the local database keeps no user list."""
+
     def check_ready(self) -> bool:
         """Verify SQLite connection and schema health."""
         try:
