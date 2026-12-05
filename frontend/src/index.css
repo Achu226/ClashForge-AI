@@ -2,92 +2,127 @@
 
 @layer base {
   :root {
-    --bg-realm-sky: #102438;
-    --bg-realm-meadow: #173322;
-    --bg-stone-dark: #1c1917;
-    --bg-stone-panel: #25201c;
-    --bg-wood-dark: #3b2414;
-    --bg-wood-mid: #52321b;
-    --border-stone: #4a3f35;
-    --border-gold: #e8a838;
-    --accent-gold: #fbbf24;
-    --accent-elixir: #d946ef;
-    --accent-emerald: #22c55e;
-    --accent-crimson: #f43f5e;
-    --accent-sky: #38bdf8;
+    --bg-sky-soft: #e8f3fb;
+    --bg-ivory: #faf8f4;
+    --ink-primary: #14221b;
+    --ink-secondary: #3f5248;
+    --ink-muted: #64786e;
+    --glass-bg: rgba(255, 255, 255, 0.56);
+    --glass-bg-elevated: rgba(255, 255, 255, 0.72);
+    --glass-bg-subtle: rgba(255, 255, 255, 0.36);
+    --glass-border: rgba(255, 255, 255, 0.72);
+    --glass-shadow: 0 8px 32px rgba(24, 48, 36, 0.09);
+    --accent-gold: #d99b26;
+    --accent-emerald: #1f7a52;
+    --accent-bronze: #8c6239;
   }
 
   html,
   body,
   #root {
     min-height: 100%;
-    background-color: #0e1d2b;
-    color: #fef3c7;
-    font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background-color: #e8f2f9;
+    color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1,
   h2,
   h3,
   .font-display {
-    font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.02em;
   }
 
   code,
   pre,
   .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 }
 
-/* ===== Fantasy Textures & Surfaces ===== */
+/* ===== Apple visionOS / macOS Bright Glassmorphism Surfaces ===== */
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(26px) saturate(175%);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 30px rgba(20, 42, 34, 0.08);
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    var(--glass-shadow);
+}
+
+.glass-panel-elevated {
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 14px 40px rgba(20, 42, 34, 0.11);
+}
+
+.glass-panel-subtle {
+  background: var(--glass-bg-subtle);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 4px 16px rgba(20, 42, 34, 0.06);
+}
 
 .fantasy-stone-panel {
-  background:
-    radial-gradient(circle at 18% 12%, rgba(251, 191, 36, 0.06), transparent 45%),
-    linear-gradient(180deg, rgba(44, 38, 33, 0.96) 0%, rgba(27, 23, 20, 0.98) 100%);
-  border: 2px solid #4f4337;
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
   box-shadow:
-    inset 0 1px 0 rgba(255, 241, 204, 0.14),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
-    0 12px 30px rgba(0, 0, 0, 0.48);
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    0 8px 30px rgba(24, 48, 36, 0.09);
 }
 
 .fantasy-wood-panel {
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.015) 0px,
-      rgba(255, 255, 255, 0.015) 2px,
-      transparent 2px,
-      transparent 18px
-    ),
-    linear-gradient(180deg, #4b2d18 0%, #331e10 100%);
-  border: 2px solid #724727;
+  background: rgba(255, 250, 242, 0.62);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  border: 1px solid rgba(217, 155, 38, 0.32);
   box-shadow:
-    inset 0 2px 0 rgba(255, 214, 153, 0.18),
-    inset 0 -3px 0 rgba(18, 9, 4, 0.6),
-    0 10px 26px rgba(0, 0, 0, 0.48);
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 8px 26px rgba(36, 30, 20, 0.08);
 }
 
 .fantasy-parchment {
-  background:
-    radial-gradient(circle at 80% 15%, rgba(245, 158, 11, 0.09), transparent 50%),
-    linear-gradient(180deg, rgba(48, 39, 30, 0.94) 0%, rgba(30, 24, 19, 0.97) 100%);
-  border: 1.5px solid rgba(217, 155, 67, 0.35);
-  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.12);
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .fantasy-meadow-grid {
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(74, 222, 128, 0.08), transparent 60%),
-    linear-gradient(to right, rgba(251, 191, 36, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(251, 191, 36, 0.035) 1px, transparent 1px);
-  background-size: 100% 100%, 40px 40px, 40px 40px;
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.35), transparent 60%),
+    linear-gradient(to right, rgba(20, 42, 34, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 42, 34, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
 }
 
 .text-game-shadow {
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.72), 0 4px 10px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
 /* ===== Ambient World Animations ===== */

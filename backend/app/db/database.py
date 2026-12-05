@@ -213,6 +213,33 @@ class WarRoomRepository:
                     payload_json TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id TEXT PRIMARY KEY,
+                    full_name TEXT NOT NULL,
+                    username TEXT NOT NULL UNIQUE,
+                    email TEXT NOT NULL UNIQUE,
+                    password_hash TEXT,
+                    account_type TEXT NOT NULL DEFAULT 'registered',
+                    is_demo INTEGER NOT NULL DEFAULT 0,
+                    google_sub TEXT UNIQUE,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS password_reset_tokens (
+                    token_hash TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    used INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS revoked_tokens (
+                    token_hash TEXT PRIMARY KEY,
+                    revoked_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -450,3 +477,141 @@ class WarRoomRepository:
                 (profile_id, limit),
             ).fetchall()
         return [VillagePlanResponse.model_validate_json(json.loads(json.dumps(r["payload_json"]))) for r in rows]
+
+    # ===== User Authentication & Session Persistence =====
+
+    def create_user(
+        self,
+        *,
+        user_id: str,
+        full_name: str,
+        username: str,
+        email: str,
+        password_hash: str | None,
+        account_type: str = "registered",
+        is_demo: bool = False,
+        google_sub: str | None = None,
+        now_iso: str,
+    ) -> dict:
+        """Insert a new user record and return it as a dict."""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO users (
+                    user_id, full_name, username, email, password_hash,
+                    account_type, is_demo, google_sub, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    user_id,
+                    full_name,
+                    username,
+                    email.lower(),
+                    password_hash,
+                    account_type,
+                    1 if is_demo else 0,
+                    google_sub,
+                    now_iso,
+                    now_iso,
+                ),
+            )
+            row = conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        return dict(row)
+
+    def get_user_by_email(self, email: str) -> dict | None:
+        """Fetch user by case-insensitive email."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM users WHERE LOWER(email) = LOWER(?)", (email.strip(),)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def get_user_by_username(self, username: str) -> dict | None:
+        """Fetch user by case-insensitive username."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (username.strip(),)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def get_user_by_id(self, user_id: str) -> dict | None:
+        """Fetch user by primary ID."""
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        return dict(row) if row else None
+
+    def get_user_by_google_sub(self, google_sub: str) -> dict | None:
+        """Fetch user by Google OAuth subject ID."""
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM users WHERE google_sub = ?", (google_sub,)).fetchone()
+        return dict(row) if row else None
+
+    def update_user_password(self, user_id: str, password_hash: str, now_iso: str) -> None:
+        """Update a user's hashed password."""
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE users SET password_hash = ?, updated_at = ? WHERE user_id = ?",
+                (password_hash, now_iso, user_id),
+            )
+
+    def get_or_create_demo_user(self, now_iso: str) -> dict:
+        """Return the isolated predefined demo commander account."""
+        existing = self.get_user_by_email("demo@clashforge.local")
+        if existing:
+            return existing
+        return self.create_user(
+            user_id="demo-commander",
+            full_name="Demo Commander",
+            username="demo_commander",
+            email="demo@clashforge.local",
+            password_hash=None,
+            account_type="demo",
+            is_demo=True,
+            now_iso=now_iso,
+        )
+
+    def save_password_reset_token(
+        self, token_hash: str, user_id: str, expires_at: str, now_iso: str
+    ) -> None:
+        """Persist a single-use password reset token hash."""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, used, created_at)
+                VALUES (?, ?, ?, 0, ?)
+                """,
+                (token_hash, user_id, expires_at, now_iso),
+            )
+
+    def consume_password_reset_token(self, token_hash: str) -> dict | None:
+        """Return token row if valid and unused, marking it used atomically."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM password_reset_tokens WHERE token_hash = ?",
+                (token_hash,),
+            ).fetchone()
+            if not row or row["used"]:
+                return None
+            conn.execute(
+                "UPDATE password_reset_tokens SET used = 1 WHERE token_hash = ?",
+                (token_hash,),
+            )
+            return dict(row)
+
+    def revoke_token(self, token_hash: str, now_iso: str) -> None:
+        """Record a revoked JWT token hash on logout."""
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO revoked_tokens (token_hash, revoked_at) VALUES (?, ?)",
+                (token_hash, now_iso),
+            )
+
+    def is_token_revoked(self, token_hash: str) -> bool:
+        """Check whether a JWT token hash has been revoked."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM revoked_tokens WHERE token_hash = ?",
+                (token_hash,),
+            ).fetchone()
+        return row is not None

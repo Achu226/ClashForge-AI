@@ -34,10 +34,10 @@ export function SystemMonitorPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-bold text-amber-100 text-game-shadow">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-white">
             Watchtower · Realm Telemetry
           </h1>
-          <p className="font-mono text-xs text-amber-200/70">Target API: {API_BASE_URL}</p>
+          <p className="font-mono text-xs text-stone-400">Target API: {API_BASE_URL}</p>
         </div>
         <Button
           variant="secondary"
@@ -45,7 +45,7 @@ export function SystemMonitorPage() {
           disabled={healthLoading}
           onClick={() => void refreshSystemStatus()}
         >
-          <RefreshCw className="h-3.5 w-3.5 text-amber-300" />
+          <RefreshCw className="h-3.5 w-3.5 text-amber-800" />
           Probe Endpoints
         </Button>
       </div>
@@ -62,9 +62,9 @@ export function SystemMonitorPage() {
               {healthError ? 'UNREACHABLE' : health?.status.toUpperCase() ?? 'CHECKING'}
             </Badge>
           </CardHeader>
-          <CardContent className="space-y-1 text-xs text-amber-100/85">
+          <CardContent className="space-y-1 text-xs text-slate-800">
             <p>Service: {health?.service ?? 'Unavailable'}</p>
-            <p className="font-mono text-[11px] text-amber-200/65">
+            <p className="font-mono text-[11px] text-slate-600">
               {health?.timestamp ? new Date(health.timestamp).toLocaleTimeString() : 'No heartbeat'}
             </p>
           </CardContent>
@@ -89,8 +89,8 @@ export function SystemMonitorPage() {
             </Badge>
           </CardHeader>
           <CardContent className="space-y-1.5 text-xs">
-            <p className="text-amber-100/85">{aiStatus?.message ?? 'Probing...'}</p>
-            <div className="fantasy-parchment rounded-xl p-2 font-mono text-[10px] text-amber-200/75">
+            <p className="text-slate-800">{aiStatus?.message ?? 'Probing...'}</p>
+            <div className="fantasy-parchment rounded-xl p-2 font-mono text-[10px] text-slate-600">
               <p>Vision: {aiStatus?.configured_vision_model ?? 'Not configured'}</p>
               <p>Reasoning: {aiStatus?.configured_reasoning_model ?? 'Not configured'}</p>
             </div>
@@ -107,7 +107,7 @@ export function SystemMonitorPage() {
               {health?.db_ready ? 'CONNECTED' : 'UNAVAILABLE'}
             </Badge>
           </CardHeader>
-          <CardContent className="text-xs text-amber-100/85">
+          <CardContent className="text-xs text-slate-800">
             <p>
               Local SQLite vault tracks validated uploads, Battle runs, Village profiles, and
               upgrade plans.
@@ -129,7 +129,7 @@ export function SystemMonitorPage() {
               {wsState.toUpperCase()}
             </Badge>
           </CardHeader>
-          <CardContent className="text-xs text-amber-100/85">
+          <CardContent className="text-xs text-slate-800">
             <p>
               Endpoint: /ws/runs/&#123;run_id&#125;. Connects automatically when a pipeline run
               starts.
@@ -152,7 +152,7 @@ export function SystemMonitorPage() {
               key={role}
               className="fantasy-parchment flex items-center justify-between rounded-xl px-3 py-2 text-xs"
             >
-              <span className="font-mono font-bold uppercase text-amber-100">
+              <span className="font-mono font-bold uppercase text-slate-800">
                 {role.replace('_', ' ')}
               </span>
               <Badge
@@ -189,15 +189,15 @@ export function SystemMonitorPage() {
         </CardHeader>
         <CardContent>
           {recentErrors.length === 0 ? (
-            <p className="text-xs text-amber-100/60">No errors recorded in this session.</p>
+            <p className="text-xs text-slate-800">No errors recorded in this session.</p>
           ) : (
             <div className="space-y-2 font-mono text-xs">
               {recentErrors.map((err) => (
                 <div
                   key={err.id}
-                  className="rounded-xl border-2 border-rose-500/45 bg-rose-950/35 p-2.5 text-rose-100"
+                  className="rounded-xl border border-rose-500/45 bg-rose-500/12 p-2.5 text-rose-800"
                 >
-                  <div className="flex items-center justify-between text-[10px] text-rose-300">
+                  <div className="flex items-center justify-between text-[10px] text-rose-800">
                     <span>{err.source}</span>
                     <span>{new Date(err.timestamp).toLocaleTimeString()}</span>
                   </div>

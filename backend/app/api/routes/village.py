@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import get_village_service
+from app.api.deps import enforce_non_demo, get_village_service
 from app.schemas.screen import VillageHudRecord
 from app.schemas.village import VillagePlanResponse, VillageProfile
 from app.services.village_service import VillageService
@@ -22,6 +22,7 @@ async def get_village_profile(
 @router.put("/profile", response_model=VillageProfile)
 async def update_village_profile(
     profile: VillageProfile,
+    _: None = Depends(enforce_non_demo),
     service: VillageService = Depends(get_village_service),
 ) -> VillageProfile:
     """Persist an updated player village profile."""

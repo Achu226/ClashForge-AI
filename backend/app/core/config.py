@@ -68,6 +68,17 @@ class Settings(BaseSettings):
         alias="CORS_ORIGINS",
     )
 
+    # Authentication, Google OAuth & SMTP Password Recovery
+    auth_secret_key: SecretStr | None = Field(default=None, alias="AUTH_SECRET_KEY")
+    google_client_id: str | None = Field(default=None, alias="GOOGLE_CLIENT_ID")
+    google_client_secret: SecretStr | None = Field(default=None, alias="GOOGLE_CLIENT_SECRET")
+    smtp_host: str | None = Field(default=None, alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_user: str | None = Field(default=None, alias="SMTP_USER")
+    smtp_password: SecretStr | None = Field(default=None, alias="SMTP_PASSWORD")
+    smtp_from: str | None = Field(default=None, alias="SMTP_FROM")
+    frontend_base_url: str = Field(default="http://localhost:5173", alias="FRONTEND_BASE_URL")
+
     def to_ai_config(self) -> AIConfig:
         """Build the immutable AIConfig contract for AI providers."""
         return AIConfig(

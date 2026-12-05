@@ -60,37 +60,37 @@ export function VillageHudPanel() {
       <CardHeader>
         <CardTitle>Builders &amp; resources · from the phone</CardTitle>
         {hud && (
-          <span className="text-[11px] text-amber-200/60">Read {new Date(hud.created_at).toLocaleString()}</span>
+          <span className="text-[11px] text-slate-600">Read {new Date(hud.created_at).toLocaleString()}</span>
         )}
       </CardHeader>
       <CardContent className="space-y-4">
-        {error && <p className="text-xs text-rose-300">Could not load: {error}</p>}
-        {!error && hud === undefined && <p className="text-xs text-amber-200/60">Loading…</p>}
+        {error && <p className="text-xs text-rose-800">Could not load: {error}</p>}
+        {!error && hud === undefined && <p className="text-xs text-slate-600">Loading…</p>}
         {hud === null && (
-          <p className="text-xs text-amber-200/60">
+          <p className="text-xs text-slate-600">
             Nothing read yet. In the phone app, tap the ⚔ bubble on your home village screen.
           </p>
         )}
         {full.length > 0 && (
-          <p role="alert" className="rounded-xl border border-rose-400/60 bg-rose-950/60 px-3 py-2 text-xs font-bold text-rose-200">
+          <p role="alert" className="rounded-xl border border-rose-400/60 bg-rose-500/12 px-3 py-2 text-xs font-bold text-rose-800">
             ⚠ Storage almost full: {full.join(' · ')}. Spend it before you lose loot.
           </p>
         )}
         {stats && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {stats.map(({ label, value, Icon }) => (
-              <div key={label} className="rounded-xl border border-[#5a4c3e] bg-[#1b1510]/80 p-3">
-                <p className="flex items-center gap-1.5 text-[11px] text-amber-200/70">
+              <div key={label} className="rounded-xl border border-slate-900/12 bg-white/55 p-3">
+                <p className="flex items-center gap-1.5 text-[11px] text-slate-600">
                   {Icon && <Icon className="h-4 w-4" />}
                   {label}
                 </p>
-                <p className="font-display text-lg font-bold text-amber-100">{value}</p>
+                <p className="font-display text-lg font-bold text-slate-800">{value}</p>
               </div>
             ))}
           </div>
         )}
         {hud && !capsKnown && (
-          <p className="text-[11px] text-amber-200/50">
+          <p className="text-[11px] text-slate-600">
             For "storage almost full" warnings, type your storage capacities in the Builder&apos;s Forge profile
             below: the game screen does not show them.
           </p>
@@ -98,8 +98,8 @@ export function VillageHudPanel() {
         {points.length >= 2 && (
           <div className="grid gap-3 md:grid-cols-3">
             {SERIES.map(({ key, label, color }) => (
-              <figure key={key} className="rounded-xl border border-[#5a4c3e] bg-[#1b1510]/80 p-3">
-                <figcaption className="mb-1 text-[11px] font-bold text-amber-200/80">{label} over time</figcaption>
+              <figure key={key} className="rounded-xl border border-slate-900/12 bg-white/55 p-3">
+                <figcaption className="mb-1 text-[11px] font-bold text-slate-600">{label} over time</figcaption>
                 <div className="h-28">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={points} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
@@ -121,10 +121,10 @@ export function VillageHudPanel() {
           </div>
         )}
         {history.length > 0 && (
-          <details className="text-xs text-amber-100/80">
-            <summary className="cursor-pointer text-amber-200/70">All {history.length} readings (table)</summary>
+          <details className="text-xs text-slate-800">
+            <summary className="cursor-pointer text-slate-600">All {history.length} readings (table)</summary>
             <table className="mt-2 w-full text-left font-mono text-[11px]">
-              <thead className="text-amber-200/60">
+              <thead className="text-slate-600">
                 <tr>
                   <th className="py-1">When</th>
                   <th>Gold</th>
@@ -135,7 +135,7 @@ export function VillageHudPanel() {
               </thead>
               <tbody>
                 {[...history].reverse().map((h) => (
-                  <tr key={h.upload_id} className="border-t border-[#3e332a]">
+                  <tr key={h.upload_id} className="border-t border-slate-900/12">
                     <td className="py-1">{new Date(h.created_at).toLocaleString()}</td>
                     <td>{h.gold.toLocaleString()}</td>
                     <td>{h.elixir.toLocaleString()}</td>

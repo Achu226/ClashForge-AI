@@ -146,10 +146,10 @@ export function AgentWarRoomPage() {
               (role, idx) => (
                 <div key={role} className="flex items-center gap-2">
                   <div className="fantasy-parchment rounded-xl px-3 py-2">
-                    <p className="font-display font-bold text-amber-50">
+                    <p className="font-display font-bold text-slate-900">
                       {AGENTS.find((a) => a.role === role)?.title}
                     </p>
-                    <p className="font-mono text-[10px] font-bold text-amber-300">
+                    <p className="font-mono text-[10px] font-bold text-amber-800">
                       {agentStates[role].toUpperCase()}
                     </p>
                   </div>
@@ -172,10 +172,10 @@ export function AgentWarRoomPage() {
             {(['economy', 'war_scheduler', 'chief_reviewer'] as AgentRole[]).map((role, idx) => (
               <div key={role} className="flex items-center gap-2">
                 <div className="fantasy-parchment rounded-xl px-3 py-2">
-                  <p className="font-display font-bold text-amber-50">
+                  <p className="font-display font-bold text-slate-900">
                     {AGENTS.find((a) => a.role === role)?.title}
                   </p>
-                  <p className="font-mono text-[10px] font-bold text-emerald-300">
+                  <p className="font-mono text-[10px] font-bold text-emerald-800">
                     {agentStates[role].toUpperCase()}
                   </p>
                 </div>
@@ -218,20 +218,20 @@ export function AgentWarRoomPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
-                <p className="text-amber-100/85">{agent.responsibility}</p>
-                <p className="fantasy-parchment rounded-xl px-2.5 py-1.5 font-mono text-[10px] text-amber-300">
+                <p className="text-slate-800">{agent.responsibility}</p>
+                <p className="fantasy-parchment rounded-xl px-2.5 py-1.5 font-mono text-[10px] text-amber-800">
                   {agent.ioContract}
                 </p>
-                <div className="border-t border-[#42362b] pt-2">
-                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-200/70">
+                <div className="border-t border-slate-900/12 pt-2">
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-600">
                     <span>Latest Output</span>
                     {output.confidence && (
-                      <span className="font-mono text-emerald-300">
+                      <span className="font-mono text-emerald-800">
                         Conf: {output.confidence}
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-amber-50/90">{output.text}</p>
+                  <p className="mt-1 text-slate-900">{output.text}</p>
                 </div>
               </CardContent>
             </Card>
@@ -246,7 +246,7 @@ export function AgentWarRoomPage() {
         </CardHeader>
         <CardContent>
           {traceEvents.length === 0 ? (
-            <p className="text-xs text-amber-100/60">
+            <p className="text-xs text-slate-800">
               No live WebSocket trace events recorded in this session yet. Execute a Battle or
               Village analysis to inspect real-time LangGraph state transitions.
             </p>
@@ -258,9 +258,9 @@ export function AgentWarRoomPage() {
                   className="fantasy-parchment flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
                 >
                   <div>
-                    <span className="font-bold text-amber-300">{ev.agent}</span>
+                    <span className="font-bold text-amber-800">{ev.agent}</span>
                     <span className="mx-1.5 text-amber-500/60">[{ev.stage}]</span>
-                    <span className="text-amber-50">{ev.summary}</span>
+                    <span className="text-slate-900">{ev.summary}</span>
                   </div>
                   <Badge variant={ev.is_mock ? 'amber' : 'emerald'}>
                     {ev.is_mock ? 'MOCK' : 'OLLAMA'}

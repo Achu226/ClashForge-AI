@@ -141,7 +141,7 @@ export function AccountPage() {
                 if (input.trim()) void refresh(input.trim());
               }}
             >
-              <label htmlFor="player-tag" className="w-full text-xs text-amber-200/70">
+              <label htmlFor="player-tag" className="w-full text-xs text-slate-600">
                 Any Clash of Clans account works: the player tag is under the name in the in-game profile.
               </label>
               <input
@@ -149,7 +149,7 @@ export function AccountPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="#ABC123XYZ"
-                className="h-9 min-w-0 flex-1 rounded-xl border-2 border-[#5b4d3f] bg-[#1b1510] px-3 font-mono text-sm text-amber-50 outline-none focus:border-amber-400"
+                className="h-9 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 font-mono text-sm text-slate-700 outline-none transition-colors focus:border-amber-400/70"
               />
               <Button type="submit" disabled={busy || !input.trim()}>
                 {busy ? 'Linking…' : 'Link account'}
@@ -169,10 +169,10 @@ export function AccountPage() {
                 <span className="font-display text-2xl font-bold leading-none">{acc.town_hall}</span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-2xl font-bold text-amber-100">{acc.name}</p>
-                <p className="font-mono text-xs text-amber-200/60">{acc.tag}</p>
+                <p className="font-display text-2xl font-bold text-slate-800">{acc.name}</p>
+                <p className="font-mono text-xs text-slate-600">{acc.tag}</p>
                 {acc.clan && (
-                  <p className="text-xs text-amber-100/80">
+                  <p className="text-xs text-slate-800">
                     {acc.clan}
                     {acc.role ? ` · ${acc.role}` : ''}
                   </p>
@@ -214,12 +214,12 @@ export function AccountPage() {
               </Badge>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-xs text-amber-200/60">
+              <p className="text-xs text-slate-600">
                 {acc.progress.level} / {acc.progress.max} levels, compared with the highest level in the game.
               </p>
               {GROUPS.filter((g) => acc.groups[g].max > 0).map((g) => (
                 <div key={g}>
-                  <div className="mb-1 flex justify-between text-xs capitalize text-amber-100">
+                  <div className="mb-1 flex justify-between text-xs capitalize text-slate-800">
                     <span>{g}</span>
                     <span className="font-mono">{acc.groups[g].pct}%</span>
                   </div>
@@ -238,15 +238,15 @@ export function AccountPage() {
               </CardHeader>
               <CardContent>
                 {acc.tasks.length ? (
-                  <ul className="list-disc space-y-1 pl-4 text-sm text-amber-50/90">
+                  <ul className="list-disc space-y-1 pl-4 text-sm text-slate-900">
                     {acc.tasks.map((t) => (
                       <li key={t}>{t}</li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-amber-100/70">Everything the API shows is maxed.</p>
+                  <p className="text-sm text-slate-800">Everything the API shows is maxed.</p>
                 )}
-                <p className="mt-3 text-[11px] text-amber-200/50">
+                <p className="mt-3 text-[11px] text-slate-600">
                   Buildings and walls are not in the official API, so they are not listed.
                 </p>
               </CardContent>
@@ -257,16 +257,16 @@ export function AccountPage() {
                 <CardTitle>Clan war</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <p className="text-sm text-amber-50/90">{warText(war)}</p>
+                <p className="text-sm text-slate-900">{warText(war)}</p>
                 {war?.my_attacks?.map((a, i) => (
                   <div key={i} className="flex items-center gap-3 text-sm">
-                    <span className="text-amber-300" aria-label={`${a.stars} stars`}>
+                    <span className="text-amber-800" aria-label={`${a.stars} stars`}>
                       {'★'.repeat(a.stars) + '☆'.repeat(3 - a.stars)}
                     </span>
-                    <span className="text-amber-50">
+                    <span className="text-slate-900">
                       {a.destruction}% on {a.defender}
                     </span>
-                    {a.defender_th != null && <span className="text-xs text-amber-200/50">TH{a.defender_th}</span>}
+                    {a.defender_th != null && <span className="text-xs text-slate-600">TH{a.defender_th}</span>}
                   </div>
                 ))}
               </CardContent>
@@ -286,11 +286,11 @@ function StartNowCard({ account, hud }: { account: PlayerAccount; hud: VillageHu
     <Card>
       <CardHeader>
         <CardTitle>Start now</CardTitle>
-        {hud && <span className="text-[11px] text-amber-200/60">village read {new Date(hud.created_at).toLocaleString()}</span>}
+        {hud && <span className="text-[11px] text-slate-600">village read {new Date(hud.created_at).toLocaleString()}</span>}
       </CardHeader>
-      <CardContent className="space-y-2 text-sm text-amber-50/90">
+      <CardContent className="space-y-2 text-sm text-slate-900">
         {!hud ? (
-          <p className="text-amber-100/70">
+          <p className="text-slate-800">
             Tap the ⚔ bubble on your home village in the phone app: then this shows which upgrades you can start.
           </p>
         ) : (
@@ -310,13 +310,13 @@ function StartNowCard({ account, hud }: { account: PlayerAccount; hud: VillageHu
               </ul>
             )}
             {otherTasks.length > 0 && (
-              <p className="text-amber-100/80">
+              <p className="text-slate-800">
                 When the lab, pet house or blacksmith is free: {otherTasks.map((t) => t.split(': ')[1]).join(' · ')}.
               </p>
             )}
           </>
         )}
-        <p className="text-[11px] text-amber-200/50">
+        <p className="text-[11px] text-slate-600">
           Upgrade costs are not in the official API, so check the price in game before you start. The village
           reading is from the last village the bubble saw.
         </p>

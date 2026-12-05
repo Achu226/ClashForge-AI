@@ -6,9 +6,9 @@ import type { AttackReviewRecord } from '../../types/contracts';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 
 const LISTS = [
-  ['good_points', 'Good', 'text-emerald-300'],
-  ['mistakes', 'Mistakes', 'text-rose-300'],
-  ['next_time', 'Next time', 'text-amber-300'],
+  ['good_points', 'Good', 'text-emerald-800'],
+  ['mistakes', 'Mistakes', 'text-rose-800'],
+  ['next_time', 'Next time', 'text-amber-800'],
 ] as const;
 
 const signed = (n: number, digits: number) => `${n > 0 ? '+' : ''}${n.toFixed(digits)}`;
@@ -45,39 +45,39 @@ export function AttackReviewsPanel() {
     <Card>
       <CardHeader>
         <CardTitle>Attack Reviews</CardTitle>
-        {reviews && <span className="text-[11px] text-amber-200/60">{reviews.length} reviewed</span>}
+        {reviews && <span className="text-[11px] text-slate-600">{reviews.length} reviewed</span>}
       </CardHeader>
       <CardContent className="space-y-3">
-        {error && <p className="text-xs text-rose-300">Could not load reviews: {error}</p>}
-        {!error && !reviews && <p className="text-xs text-amber-200/60">Loading…</p>}
+        {error && <p className="text-xs text-rose-800">Could not load reviews: {error}</p>}
+        {!error && !reviews && <p className="text-xs text-slate-600">Loading…</p>}
         {reviews?.length === 0 && (
-          <p className="text-xs text-amber-200/60">
+          <p className="text-xs text-slate-600">
             No reviews yet. After an attack, tap the ⚔ bubble on the result screen in the phone app.
           </p>
         )}
         {tiles && (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {tiles.map((t) => (
-              <div key={t.label} className="rounded-xl border border-[#5a4c3e] bg-[#1b1510]/80 p-3">
-                <p className="text-[11px] text-amber-200/70">{t.label}</p>
-                <p className="font-display text-lg font-bold text-amber-100">{t.value}</p>
-                <p className="text-[10px] text-amber-200/50">{t.note}</p>
+              <div key={t.label} className="rounded-xl border border-slate-900/12 bg-white/55 p-3">
+                <p className="text-[11px] text-slate-600">{t.label}</p>
+                <p className="font-display text-lg font-bold text-slate-800">{t.value}</p>
+                <p className="text-[10px] text-slate-600">{t.note}</p>
               </div>
             ))}
           </div>
         )}
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {reviews?.map((r) => (
-            <div key={r.review_id} className="rounded-xl border border-[#5a4c3e] bg-[#1b1510]/80 p-3 text-xs">
+            <div key={r.review_id} className="rounded-xl border border-slate-900/12 bg-white/55 p-3 text-xs">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-lg text-amber-300" aria-label={`${r.stars} stars`}>
+                <span className="text-lg text-amber-800" aria-label={`${r.stars} stars`}>
                   {'★'.repeat(r.stars) + '☆'.repeat(3 - r.stars)}
                 </span>
-                <span className="font-display text-base font-bold text-amber-100">{r.destruction_pct}%</span>
+                <span className="font-display text-base font-bold text-slate-800">{r.destruction_pct}%</span>
               </div>
-              <p className="text-[11px] text-amber-200/50">{new Date(r.created_at).toLocaleString()}</p>
+              <p className="text-[11px] text-slate-600">{new Date(r.created_at).toLocaleString()}</p>
               {r.plan_name && (
-                <p className="mt-1 text-amber-100/70">
+                <p className="mt-1 text-slate-800">
                   Plan: {r.plan_name}
                   {r.plan_expected_stars != null && ` (predicted ${r.plan_expected_stars}★ · ${r.plan_expected_pct}%)`}
                 </p>
@@ -86,7 +86,7 @@ export function AttackReviewsPanel() {
                 r[key].length ? (
                   <div key={key} className="mt-2">
                     <p className={`font-bold uppercase tracking-wide ${color}`}>{label}</p>
-                    <ul className="list-disc pl-4 text-amber-50/85">
+                    <ul className="list-disc pl-4 text-slate-900">
                       {r[key].map((item) => (
                         <li key={item}>{item}</li>
                       ))}

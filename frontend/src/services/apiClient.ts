@@ -11,6 +11,20 @@ export const apiClient = axios.create({
   timeout: 300000,
 });
 
+apiClient.interceptors.request.use((config) => {
+  try {
+    const token =
+      localStorage.getItem('clashforge_auth_token') ||
+      sessionStorage.getItem('clashforge_auth_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  return config;
+});
+
 export class ApiRequestError extends Error {
   readonly code: string;
   readonly details?: Record<string, unknown> | null;

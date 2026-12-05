@@ -83,16 +83,16 @@ export function MultiAgentWarRoomRail({
               key={step.role}
               initial={{ opacity: 0.9 }}
               animate={{ opacity: 1 }}
-              className={`rounded-xl border-2 p-3 text-xs transition ${
+              className={`rounded-xl border p-3 text-xs transition ${
                 status === 'running'
-                  ? 'border-amber-400/80 bg-amber-950/30 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
+                  ? 'border-amber-400/80 bg-amber-500/12 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
                   : status === 'completed'
-                    ? 'border-[#544435] bg-[#1b1510]'
-                    : 'border-[#3d3228] bg-[#16110d]/70'
+                    ? 'border-slate-900/12 bg-white/60'
+                    : 'border-slate-900/12 bg-white/55'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-display font-bold text-amber-100">
+                <span className="flex items-center gap-1.5 font-display font-bold text-slate-800">
                   <Icon className="h-3.5 w-3.5 text-amber-400" />
                   {step.title}
                 </span>
@@ -112,20 +112,20 @@ export function MultiAgentWarRoomRail({
               </div>
 
               {traceMsg && (
-                <p className="mt-1.5 font-mono text-[11px] text-amber-100/85">{traceMsg}</p>
+                <p className="mt-1.5 font-mono text-[11px] text-slate-800">{traceMsg}</p>
               )}
 
               {analysis && step.role === 'scout' && (
-                <div className="mt-2 space-y-1 border-t border-[#42362b] pt-2 text-[11px] text-amber-100/75">
+                <div className="mt-2 space-y-1 border-t border-slate-900/12 pt-2 text-[11px] text-slate-800">
                   <p>
                     Archetype:{' '}
-                    <span className="font-bold text-amber-50">
+                    <span className="font-bold text-slate-900">
                       {analysis.scout_report.layout_archetype}
                     </span>
                   </p>
                   <p>
                     Confidence:{' '}
-                    <span className="font-mono font-bold text-amber-300">
+                    <span className="font-mono font-bold text-amber-800">
                       {Math.round(analysis.scout_report.overall_confidence * 100)}%
                     </span>{' '}
                     · Blind spots: {analysis.scout_report.blind_spots.length}
@@ -134,16 +134,16 @@ export function MultiAgentWarRoomRail({
               )}
 
               {analysis && step.role === 'battle_tactician' && (
-                <div className="mt-2 space-y-1 border-t border-[#42362b] pt-2 text-[11px] text-amber-100/75">
+                <div className="mt-2 space-y-1 border-t border-slate-900/12 pt-2 text-[11px] text-slate-800">
                   <p>
                     Primary:{' '}
-                    <span className="font-bold text-amber-50">
+                    <span className="font-bold text-slate-900">
                       {analysis.tactician_plan.primary_strategy.strategy_name}
                     </span>
                   </p>
                   <p>
                     Siege:{' '}
-                    <span className="font-bold text-amber-50">
+                    <span className="font-bold text-slate-900">
                       {analysis.tactician_plan.primary_strategy.siege_machine ?? 'None'}
                     </span>{' '}
                     · Phases: {analysis.tactician_plan.primary_strategy.phases.length}
@@ -152,9 +152,9 @@ export function MultiAgentWarRoomRail({
               )}
 
               {analysis && step.role === 'critic' && (
-                <div className="mt-2 space-y-1.5 border-t border-[#42362b] pt-2 text-[11px]">
+                <div className="mt-2 space-y-1.5 border-t border-slate-900/12 pt-2 text-[11px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-amber-100/75">Viability Assessment:</span>
+                    <span className="text-slate-800">Viability Assessment:</span>
                     <Badge
                       variant={
                         analysis.critique_report.overall_viability === 'strong'
@@ -168,7 +168,7 @@ export function MultiAgentWarRoomRail({
                     </Badge>
                   </div>
                   {analysis.critique_report.critiques.slice(0, 2).map((c, idx) => (
-                    <p key={idx} className="text-amber-200/90">
+                    <p key={idx} className="text-slate-600">
                       • {c}
                     </p>
                   ))}
@@ -176,7 +176,7 @@ export function MultiAgentWarRoomRail({
               )}
 
               {analysis && step.role === 'chief_reviewer' && (
-                <div className="mt-2 space-y-1.5 border-t border-[#42362b] pt-2 text-[11px]">
+                <div className="mt-2 space-y-1.5 border-t border-slate-900/12 pt-2 text-[11px]">
                   {analysis.final_blueprint.claim_audit.map((claim, idx) => (
                     <div key={idx} className="flex items-start gap-1.5">
                       {claim.verdict === 'verified' ? (
@@ -186,8 +186,8 @@ export function MultiAgentWarRoomRail({
                       ) : (
                         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-400" />
                       )}
-                      <span className="text-amber-100/85">
-                        <strong className="uppercase text-amber-200">{claim.verdict}:</strong>{' '}
+                      <span className="text-slate-800">
+                        <strong className="uppercase text-slate-600">{claim.verdict}:</strong>{' '}
                         {claim.reason}
                       </span>
                     </div>

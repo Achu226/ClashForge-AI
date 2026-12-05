@@ -46,8 +46,8 @@ export function VillagePlanView({
 
       {/* Prominent Critical Conflicts Callout */}
       {criticalConflicts.length > 0 && (
-        <div className="rounded-2xl border-2 border-rose-500/60 bg-rose-950/35 p-4 shadow-lg">
-          <div className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-wider text-rose-200">
+        <div className="rounded-2xl border border-rose-500/60 bg-rose-500/12 p-4 shadow-lg">
+          <div className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-wider text-rose-800">
             <ShieldAlert className="h-4 w-4 text-rose-400" />
             Critical War &amp; Hero Downtime Conflicts ({criticalConflicts.length})
           </div>
@@ -55,17 +55,17 @@ export function VillagePlanView({
             {criticalConflicts.map((c, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-rose-500/40 bg-[#1c1311]/90 p-2.5 text-xs"
+                className="rounded-xl border border-rose-500/40 bg-white/55 p-2.5 text-xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-amber-50">{c.item_name}</span>
+                  <span className="font-bold text-slate-900">{c.item_name}</span>
                   {c.safe_start_after_hours !== null && c.safe_start_after_hours !== undefined && (
                     <Badge variant="amber" className="font-mono">
                       Safe after {formatHours(c.safe_start_after_hours)}
                     </Badge>
                   )}
                 </div>
-                <p className="mt-1 text-rose-200/90">{c.message}</p>
+                <p className="mt-1 text-rose-800">{c.message}</p>
               </div>
             ))}
           </div>
@@ -76,7 +76,7 @@ export function VillagePlanView({
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-amber-200">
+            <CardTitle className="flex items-center gap-2 text-slate-600">
               <Coins className="h-4 w-4 text-amber-400" />
               Vault Treasurer (Economy)
             </CardTitle>
@@ -86,27 +86,27 @@ export function VillagePlanView({
           </CardHeader>
           <CardContent className="space-y-2.5 text-xs">
             <div>
-              <p className="font-display text-[10px] font-bold uppercase tracking-wider text-amber-200/70">
+              <p className="font-display text-[10px] font-bold uppercase tracking-wider text-slate-600">
                 Affordable Immediately
               </p>
-              <p className="mt-0.5 font-semibold text-amber-50">
+              <p className="mt-0.5 font-semibold text-slate-900">
                 {plan.economy_report.affordable_now.length > 0
                   ? plan.economy_report.affordable_now.join(', ')
                   : 'None at current balances'}
               </p>
             </div>
             <div>
-              <p className="font-display text-[10px] font-bold uppercase tracking-wider text-amber-200/70">
+              <p className="font-display text-[10px] font-bold uppercase tracking-wider text-slate-600">
                 Farming Targets
               </p>
-              <ul className="mt-0.5 space-y-1 text-amber-100/85">
+              <ul className="mt-0.5 space-y-1 text-slate-800">
                 {plan.economy_report.farming_targets.map((f, i) => (
                   <li key={i}>• {f}</li>
                 ))}
               </ul>
             </div>
             {plan.economy_report.storage_overflow_risks.length > 0 && (
-              <div className="rounded-xl border border-amber-500/45 bg-amber-950/30 p-2 text-amber-200">
+              <div className="rounded-xl border border-amber-500/45 bg-amber-500/12 p-2 text-slate-600">
                 {plan.economy_report.storage_overflow_risks.join(' ')}
               </div>
             )}
@@ -115,7 +115,7 @@ export function VillagePlanView({
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-emerald-200">
+            <CardTitle className="flex items-center gap-2 text-emerald-800">
               <CalendarClock className="h-4 w-4 text-emerald-400" />
               Master Builder (Scheduler)
             </CardTitle>
@@ -132,13 +132,13 @@ export function VillagePlanView({
               value={plan.scheduler_report.war_readiness_score}
               tone={plan.scheduler_report.war_readiness_score >= 70 ? 'emerald' : 'amber'}
             />
-            <div className="flex justify-between font-mono text-[11px] text-amber-100/85">
+            <div className="flex justify-between font-mono text-[11px] text-slate-800">
               <span>Next Safe Hero Window:</span>
-              <span className="font-bold text-amber-300">
+              <span className="font-bold text-amber-800">
                 {formatHours(plan.scheduler_report.next_safe_upgrade_window_hours)}
               </span>
             </div>
-            <div className="space-y-1 text-amber-100/80">
+            <div className="space-y-1 text-slate-800">
               {plan.scheduler_report.hero_downtime_guidance.map((g, i) => (
                 <p key={i}>• {g}</p>
               ))}
@@ -148,23 +148,23 @@ export function VillagePlanView({
 
         <Card className="border-emerald-500/40">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-emerald-200">
+            <CardTitle className="flex items-center gap-2 text-emerald-800">
               <ShieldCheck className="h-4 w-4 text-emerald-400" />
               Grand Archmage Audit
             </CardTitle>
             <ConfidenceBadge level={plan.confidence_level} />
           </CardHeader>
           <CardContent className="space-y-2.5 text-xs">
-            <p className="leading-relaxed text-amber-50/90">{plan.summary}</p>
-            <div className="space-y-1.5 border-t border-[#42362b] pt-2">
+            <p className="leading-relaxed text-slate-900">{plan.summary}</p>
+            <div className="space-y-1.5 border-t border-slate-900/12 pt-2">
               {plan.claim_audit.map((c, idx) => (
                 <div key={idx} className="flex items-start gap-1.5">
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   <div>
-                    <span className="font-mono text-[10px] font-bold uppercase text-amber-300">
+                    <span className="font-mono text-[10px] font-bold uppercase text-amber-800">
                       {c.source_agent.replace('_', ' ')} · {c.verdict}
                     </span>
-                    <p className="text-amber-100/80">{c.reason}</p>
+                    <p className="text-slate-800">{c.reason}</p>
                   </div>
                 </div>
               ))}
@@ -193,7 +193,7 @@ export function VillagePlanView({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b-2 border-[#42362b] font-display text-[11px] uppercase tracking-wider text-amber-200/75">
+                <tr className="border-b-2 border-slate-900/12 font-display text-[11px] uppercase tracking-wider text-slate-600">
                   <th className="py-2 pr-3">Priority</th>
                   <th className="py-2 pr-3">Upgrade Target</th>
                   <th className="py-2 pr-3">Slot Allocation</th>
@@ -209,31 +209,31 @@ export function VillagePlanView({
                   const slotLabel = item.category === 'lab' ? 'Laboratory' : 'Builder';
                   return (
                     <tr key={item.item_name} className="hover:bg-amber-500/5">
-                      <td className="py-2.5 pr-3 font-mono font-bold text-amber-300">
+                      <td className="py-2.5 pr-3 font-mono font-bold text-amber-800">
                         #{item.rank}
                       </td>
                       <td className="py-2.5 pr-3">
-                        <span className="font-bold text-amber-50">{item.item_name}</span>
-                        <span className="ml-1.5 font-mono text-[11px] text-amber-200/65">
+                        <span className="font-bold text-slate-900">{item.item_name}</span>
+                        <span className="ml-1.5 font-mono text-[11px] text-slate-600">
                           Lv.{item.target_level}
                         </span>
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-amber-100/80">
+                      <td className="py-2.5 pr-3 font-mono text-[11px] text-slate-800">
                         {slotLabel}
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-amber-100">
+                      <td className="py-2.5 pr-3 font-mono text-slate-800">
                         {formatCompactNumber(item.cost)}{' '}
-                        <span className="text-[10px] uppercase text-amber-200/60">
+                        <span className="text-[10px] uppercase text-slate-600">
                           {item.resource_type.replace('_', ' ')}
                         </span>
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-amber-100/80">
+                      <td className="py-2.5 pr-3 font-mono text-slate-800">
                         {formatHours(item.duration_hours)}
                       </td>
                       <td className="py-2.5 pr-3">
                         <Badge variant={badge.variant}>{badge.label}</Badge>
                       </td>
-                      <td className="py-2.5 text-amber-100/85">{item.rationale}</td>
+                      <td className="py-2.5 text-slate-800">{item.rationale}</td>
                     </tr>
                   );
                 })}
@@ -242,8 +242,8 @@ export function VillagePlanView({
           </div>
 
           {/* All Conflict Warnings */}
-          <div className="space-y-2 border-t-2 border-[#42362b] pt-3">
-            <p className="font-display text-[11px] font-bold uppercase tracking-wider text-amber-200/75">
+          <div className="space-y-2 border-t-2 border-slate-900/12 pt-3">
+            <p className="font-display text-[11px] font-bold uppercase tracking-wider text-slate-600">
               Full Schedule Conflict Log ({plan.warnings.length})
             </p>
             <div className="grid gap-2 md:grid-cols-2">
@@ -263,12 +263,12 @@ export function VillagePlanView({
                               : 'text-sky-400'
                         }`}
                       />
-                      <span className="font-bold text-amber-50">{w.item_name}</span>
-                      <span className="font-mono text-[10px] uppercase text-amber-200/55">
+                      <span className="font-bold text-slate-900">{w.item_name}</span>
+                      <span className="font-mono text-[10px] uppercase text-slate-600">
                         {w.conflict_type.replace(/_/g, ' ')}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-amber-100/85">{w.message}</p>
+                    <p className="mt-0.5 text-slate-800">{w.message}</p>
                   </div>
                   {w.safe_start_after_hours !== null && w.safe_start_after_hours !== undefined && (
                     <Badge variant="neutral" className="shrink-0 font-mono">

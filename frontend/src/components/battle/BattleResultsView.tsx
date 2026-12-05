@@ -59,25 +59,25 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
               )}
             </div>
             <h2 className="text-lg font-bold text-white">{strategy.strategy_name}</h2>
-            <p className="text-xs leading-relaxed text-slate-300">
+            <p className="text-xs leading-relaxed text-slate-800">
               {final_blueprint.war_room_verdict}
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3 md:col-span-5">
-            <div className="rounded-md border border-slate-800 bg-[#06090F] p-3 text-center">
+            <div className="rounded-md border border-slate-900/12 bg-white/60 p-3 text-center">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">Projection</p>
               <div className="mt-1 flex items-center justify-center gap-1 text-amber-400">
                 {Array.from({ length: strategy.expected_stars }).map((_, idx) => (
                   <Star key={idx} className="h-4 w-4 fill-amber-400" />
                 ))}
               </div>
-              <p className="mt-1 font-mono text-xs text-slate-200">
+              <p className="mt-1 font-mono text-xs text-slate-800">
                 {strategy.expected_destruction_pct}% Destr.
               </p>
             </div>
 
-            <div className="rounded-md border border-slate-800 bg-[#06090F] p-3 text-center">
+            <div className="rounded-md border border-slate-900/12 bg-white/60 p-3 text-center">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">Evidence</p>
               <p className="mt-1 font-mono text-lg font-bold text-sky-400">
                 {final_blueprint.confidence.evidence_coverage_pct}%
@@ -89,7 +89,7 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
               />
             </div>
 
-            <div className="rounded-md border border-slate-800 bg-[#06090F] p-3 text-center">
+            <div className="rounded-md border border-slate-900/12 bg-white/60 p-3 text-center">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">Viability</p>
               <p className="mt-2 font-mono text-sm font-bold uppercase text-emerald-400">
                 {critique_report.overall_viability}
@@ -150,12 +150,12 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
               </ResponsiveContainer>
             </div>
 
-            <div className="space-y-2 border-t border-slate-800/80 pt-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+            <div className="space-y-2 border-t border-slate-900/12 pt-3">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800">
                 <EyeOff className="h-3.5 w-3.5" />
                 Scout Blind Spots & Uncertainty
               </p>
-              <ul className="space-y-1 text-xs text-slate-300">
+              <ul className="space-y-1 text-xs text-slate-800">
                 {final_blueprint.confidence.uncertainty_factors.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
@@ -183,10 +183,10 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
               {final_blueprint.claim_audit.map((claim, idx) => (
                 <div
                   key={idx}
-                  className="rounded-md border border-slate-800 bg-[#06090F] p-2.5 text-xs"
+                  className="rounded-md border border-slate-900/12 bg-white/60 p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] uppercase text-sky-300">
+                    <span className="font-mono text-[11px] uppercase text-sky-800">
                       {claim.source_agent.replace('_', ' ')}
                     </span>
                     <Badge
@@ -208,29 +208,29 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
                       {claim.verdict.toUpperCase()}
                     </Badge>
                   </div>
-                  <p className="mt-1 font-medium text-slate-200">{claim.claim}</p>
+                  <p className="mt-1 font-medium text-slate-800">{claim.claim}</p>
                   <p className="mt-0.5 text-slate-400">{claim.reason}</p>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-2 border-t border-slate-800/80 pt-3">
+            <div className="space-y-2 border-t border-slate-900/12 pt-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Critic Risks & Mitigations
               </p>
               {critique_report.risks.map((risk, idx) => (
                 <div
                   key={idx}
-                  className="rounded border border-slate-800/80 bg-slate-900/40 p-2.5 text-xs"
+                  className="rounded border border-slate-900/12 bg-white/60 p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-slate-100">{risk.title}</span>
+                    <span className="font-medium text-slate-800">{risk.title}</span>
                     <Badge variant={risk.severity === 'high' ? 'rose' : 'amber'}>
                       {risk.severity.toUpperCase()}
                     </Badge>
                   </div>
                   <p className="mt-1 text-slate-400">
-                    <span className="text-sky-300">Mitigation:</span> {risk.mitigation}
+                    <span className="text-sky-800">Mitigation:</span> {risk.mitigation}
                   </p>
                 </div>
               ))}
@@ -260,10 +260,10 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
                 {strategy.army_composition.map((troop, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded border border-slate-800 bg-[#06090F] px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded border border-slate-900/12 bg-white/60 px-3 py-2 text-xs"
                   >
                     <div>
-                      <span className="font-semibold text-slate-100">{troop.name}</span>
+                      <span className="font-semibold text-slate-800">{troop.name}</span>
                       <p className="text-[11px] text-slate-400">{troop.role}</p>
                     </div>
                     <span className="font-mono text-sm font-bold text-sky-400">
@@ -282,10 +282,10 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
                 {strategy.spells.map((spell, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded border border-slate-800 bg-[#06090F] px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded border border-slate-900/12 bg-white/60 px-3 py-2 text-xs"
                   >
                     <div>
-                      <span className="font-semibold text-slate-100">{spell.name}</span>
+                      <span className="font-semibold text-slate-800">{spell.name}</span>
                       <p className="text-[11px] text-slate-400">{spell.purpose}</p>
                     </div>
                     <span className="font-mono text-sm font-bold text-emerald-400">
@@ -305,11 +305,11 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
               {strategy.phases.map((phase) => (
                 <div
                   key={phase.phase_number}
-                  className="rounded-md border border-slate-800 bg-[#06090F] p-3 text-xs"
+                  className="rounded-md border border-slate-900/12 bg-white/60 p-3 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-5 w-5 items-center justify-center rounded bg-sky-500/20 font-mono text-[11px] font-bold text-sky-300">
+                      <span className="flex h-5 w-5 items-center justify-center rounded bg-sky-500/20 font-mono text-[11px] font-bold text-sky-800">
                         {phase.phase_number}
                       </span>
                       <span className="font-semibold text-white">{phase.title}</span>
@@ -323,7 +323,7 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
                       )}
                     </div>
                   </div>
-                  <p className="mt-1.5 text-slate-300">{phase.objective}</p>
+                  <p className="mt-1.5 text-slate-800">{phase.objective}</p>
                   <p className="mt-1 font-mono text-[11px] text-slate-400">
                     Deploy: {phase.units_used.join(' · ')}
                   </p>
@@ -333,11 +333,11 @@ export function BattleResultsView({ analysis }: { analysis: BattleAnalysisRespon
 
             {final_blueprint.key_adjustments_applied.length > 0 && (
               <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs">
-                <p className="mb-1 flex items-center gap-1.5 font-semibold text-emerald-300">
+                <p className="mb-1 flex items-center gap-1.5 font-semibold text-emerald-800">
                   <Flame className="h-3.5 w-3.5" />
                   Safeguards Applied by Chief Reviewer
                 </p>
-                <ul className="space-y-1 text-slate-300">
+                <ul className="space-y-1 text-slate-800">
                   {final_blueprint.key_adjustments_applied.map((adj, idx) => (
                     <li key={idx}>• {adj}</li>
                   ))}

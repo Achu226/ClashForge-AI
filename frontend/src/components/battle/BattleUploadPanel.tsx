@@ -83,14 +83,14 @@ export function BattleUploadPanel({
             onChange={handleFileChange}
           />
           {screenshot ? (
-            <div className="overflow-hidden rounded-md border border-slate-800 bg-[#06090F]">
+            <div className="overflow-hidden rounded-md border border-slate-900/12 bg-white/60">
               <img
                 src={getUploadedImageUrl(screenshot.upload_id)}
                 alt={screenshot.filename}
-                className="h-56 w-full object-contain bg-[#06090F]"
+                className="h-56 w-full object-contain bg-white/60"
               />
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-xs">
-                <span className="font-mono text-slate-300 truncate">{screenshot.filename}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/12 px-3 py-2 text-xs">
+                <span className="font-mono text-slate-800 truncate">{screenshot.filename}</span>
                 <div className="flex items-center gap-2">
                   <Badge variant="info">
                     {screenshot.width}×{screenshot.height}
@@ -111,10 +111,10 @@ export function BattleUploadPanel({
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={uploading}
-              className="flex h-60 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-slate-700 bg-[#070C14] p-6 text-center transition hover:border-sky-500/60 hover:bg-slate-900/50"
+              className="flex h-60 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-slate-900/12 bg-white/60 p-6 text-center transition hover:border-sky-500/60 hover:bg-white/60"
             >
               <Upload className="h-7 w-7 text-sky-400" />
-              <p className="text-sm font-medium text-slate-200">
+              <p className="text-sm font-medium text-slate-800">
                 {uploading ? 'Validating image...' : 'Upload Enemy Base Screenshot'}
               </p>
               <p className="text-xs text-slate-400">
@@ -133,7 +133,7 @@ export function BattleUploadPanel({
                 <select
                   value={attackerTh}
                   onChange={(e) => setAttackerTh(Number(e.target.value))}
-                  className="h-9 w-full rounded-md border border-slate-700 bg-[#06090F] px-3 text-xs text-slate-100 focus:border-sky-400 focus:outline-none"
+                  className="h-9 w-full rounded-md border border-slate-900/12 bg-white/60 px-3 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
                 >
                   {[12, 13, 14, 15, 16, 17].map((th) => (
                     <option key={th} value={th}>
@@ -148,7 +148,7 @@ export function BattleUploadPanel({
                 <select
                   value={playstyle}
                   onChange={(e) => setPlaystyle(e.target.value)}
-                  className="h-9 w-full rounded-md border border-slate-700 bg-[#06090F] px-3 text-xs text-slate-100 focus:border-sky-400 focus:outline-none"
+                  className="h-9 w-full rounded-md border border-slate-900/12 bg-white/60 px-3 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
                 >
                   <option value="hybrid">Balanced / Smash</option>
                   <option value="ground">Ground Smash</option>
@@ -171,8 +171,8 @@ export function BattleUploadPanel({
                       onClick={() => toggleHero(hero)}
                       className={`cursor-pointer rounded border px-2.5 py-1 text-xs transition ${
                         active
-                          ? 'border-sky-500/60 bg-sky-500/15 text-sky-200'
-                          : 'border-slate-800 bg-slate-900/60 text-slate-500 line-through'
+                          ? 'border-sky-500/60 bg-sky-500/15 text-sky-800'
+                          : 'border-slate-900/12 bg-white/60 text-slate-500 line-through'
                       }`}
                     >
                       {hero}
@@ -189,7 +189,7 @@ export function BattleUploadPanel({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g. Suspected Super Minion CC, avoid south wall..."
-                className="h-9 w-full rounded-md border border-slate-700 bg-[#06090F] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-sky-400 focus:outline-none"
+                className="h-9 w-full rounded-md border border-slate-900/12 bg-white/60 px-3 text-xs text-slate-800 placeholder:text-slate-600 focus:border-sky-400 focus:outline-none"
               />
             </label>
           </div>

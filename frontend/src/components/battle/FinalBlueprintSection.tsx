@@ -59,17 +59,17 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
                 CRITIC: {critique_report.overall_viability.toUpperCase()}
               </Badge>
             </div>
-            <h2 className="font-display text-2xl font-bold text-amber-100 text-game-shadow">
+            <h2 className="font-display text-2xl font-bold text-slate-800 text-game-shadow">
               {strategy.strategy_name}
             </h2>
-            <p className="text-xs leading-relaxed text-amber-50/85">
+            <p className="text-xs leading-relaxed text-slate-900">
               {final_blueprint.war_room_verdict}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 md:col-span-4">
             <div className="fantasy-parchment rounded-xl p-3 text-center">
-              <p className="font-display text-[10px] font-bold uppercase tracking-wider text-amber-200/75">
+              <p className="font-display text-[10px] font-bold uppercase tracking-wider text-slate-600">
                 Victory Projection
               </p>
               <div className="mt-1.5 flex items-center justify-center gap-1 text-amber-400">
@@ -77,16 +77,16 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
                   <Star key={idx} className="h-5 w-5 fill-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
                 ))}
               </div>
-              <p className="mt-1 font-mono text-xs font-bold text-amber-100">
+              <p className="mt-1 font-mono text-xs font-bold text-slate-800">
                 {strategy.expected_destruction_pct}% Destruction
               </p>
             </div>
 
             <div className="fantasy-parchment rounded-xl p-3 text-center">
-              <p className="font-display text-[10px] font-bold uppercase tracking-wider text-amber-200/75">
+              <p className="font-display text-[10px] font-bold uppercase tracking-wider text-slate-600">
                 Evidence Coverage
               </p>
-              <p className="mt-1 font-mono text-lg font-bold text-emerald-300">
+              <p className="mt-1 font-mono text-lg font-bold text-emerald-800">
                 {final_blueprint.confidence.evidence_coverage_pct}%
               </p>
               <Progress
@@ -103,7 +103,7 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sky-200">
+            <CardTitle className="flex items-center gap-2 text-sky-800">
               <Eye className="h-4 w-4 text-sky-400" />
               Observed Facts (Scout)
             </CardTitle>
@@ -113,13 +113,13 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
             {observedDefenses.map((d, idx) => (
               <div key={idx} className="fantasy-parchment rounded-xl p-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-amber-50">{d.name}</span>
-                  <span className="font-mono text-[10px] font-bold text-sky-300">
+                  <span className="font-bold text-slate-900">{d.name}</span>
+                  <span className="font-mono text-[10px] font-bold text-sky-800">
                     {Math.round(d.confidence * 100)}%
                   </span>
                 </div>
-                <p className="mt-0.5 font-mono text-[10px] text-amber-200/65">{d.sector}</p>
-                <p className="mt-1 text-amber-100/85">{d.evidence_note}</p>
+                <p className="mt-0.5 font-mono text-[10px] text-slate-600">{d.sector}</p>
+                <p className="mt-1 text-slate-800">{d.evidence_note}</p>
               </div>
             ))}
           </CardContent>
@@ -127,7 +127,7 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-amber-200">
+            <CardTitle className="flex items-center gap-2 text-slate-600">
               <AlertTriangle className="h-4 w-4 text-amber-400" />
               Inferred Threats &amp; Risks
             </CardTitle>
@@ -139,27 +139,27 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
             {inferredDefenses.map((d, idx) => (
               <div
                 key={`inf-${idx}`}
-                className="rounded-xl border-2 border-amber-500/40 bg-amber-950/30 p-2.5"
+                className="rounded-xl border border-amber-500/40 bg-amber-500/12 p-2.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-amber-200">{d.name}</span>
-                  <span className="font-mono text-[10px] text-amber-300">
+                  <span className="font-bold text-slate-600">{d.name}</span>
+                  <span className="font-mono text-[10px] text-amber-800">
                     {Math.round(d.confidence * 100)}%
                   </span>
                 </div>
-                <p className="mt-1 text-amber-100/85">{d.evidence_note}</p>
+                <p className="mt-1 text-slate-800">{d.evidence_note}</p>
               </div>
             ))}
             {critique_report.risks.map((risk, idx) => (
               <div key={`risk-${idx}`} className="fantasy-parchment rounded-xl p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-amber-50">{risk.title}</span>
+                  <span className="font-bold text-slate-900">{risk.title}</span>
                   <Badge variant={risk.severity === 'high' ? 'rose' : 'amber'}>
                     {risk.severity.toUpperCase()}
                   </Badge>
                 </div>
-                <p className="mt-1 text-amber-100/75">
-                  <span className="font-bold text-amber-300">Mitigation:</span> {risk.mitigation}
+                <p className="mt-1 text-slate-800">
+                  <span className="font-bold text-amber-800">Mitigation:</span> {risk.mitigation}
                 </p>
               </div>
             ))}
@@ -168,17 +168,17 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-emerald-200">
+            <CardTitle className="flex items-center gap-2 text-emerald-800">
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
               Uncertainty &amp; Safeguards
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <div>
-              <p className="mb-1 font-display text-[10px] font-bold uppercase tracking-wider text-amber-200/70">
+              <p className="mb-1 font-display text-[10px] font-bold uppercase tracking-wider text-slate-600">
                 Uncertainty Factors
               </p>
-              <ul className="space-y-1 text-amber-100/85">
+              <ul className="space-y-1 text-slate-800">
                 {final_blueprint.confidence.uncertainty_factors.map((u, idx) => (
                   <li key={idx} className="flex items-start gap-1.5">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
@@ -188,12 +188,12 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
               </ul>
             </div>
 
-            <div className="border-t border-[#42362b] pt-2.5">
-              <p className="mb-1 flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+            <div className="border-t border-slate-900/12 pt-2.5">
+              <p className="mb-1 flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                 <Flame className="h-3 w-3" />
                 Chief Reviewer Safeguards
               </p>
-              <ul className="space-y-1 text-amber-100/85">
+              <ul className="space-y-1 text-slate-800">
                 {final_blueprint.key_adjustments_applied.map((adj, idx) => (
                   <li key={idx}>• {adj}</li>
                 ))}
@@ -217,7 +217,7 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
         <CardContent className="grid gap-5 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
             <div>
-              <p className="mb-2 font-display text-[11px] font-bold uppercase tracking-wider text-amber-200/75">
+              <p className="mb-2 font-display text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 Recommended Army Composition
               </p>
               <div className="space-y-1.5">
@@ -227,20 +227,20 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
                     className="fantasy-parchment flex items-center justify-between rounded-xl px-3 py-2 text-xs"
                   >
                     <div>
-                      <span className="font-bold text-amber-50">{t.name}</span>
-                      <p className="text-[11px] text-amber-100/70">{t.role}</p>
+                      <span className="font-bold text-slate-900">{t.name}</span>
+                      <p className="text-[11px] text-slate-800">{t.role}</p>
                     </div>
-                    <span className="font-mono text-sm font-bold text-amber-300">×{t.count}</span>
+                    <span className="font-mono text-sm font-bold text-amber-800">×{t.count}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             <div>
-              <p className="mb-2 font-display text-[11px] font-bold uppercase tracking-wider text-amber-200/75">
+              <p className="mb-2 font-display text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 Hero Ability &amp; Role Assignments
               </p>
-              <ul className="fantasy-parchment space-y-1.5 rounded-xl p-3 text-xs text-amber-100/85">
+              <ul className="fantasy-parchment space-y-1.5 rounded-xl p-3 text-xs text-slate-800">
                 {strategy.hero_roles.map((hr, idx) => (
                   <li key={idx}>• {hr}</li>
                 ))}
@@ -250,7 +250,7 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
 
           <div className="space-y-4 lg:col-span-7">
             <div>
-              <p className="mb-2 font-display text-[11px] font-bold uppercase tracking-wider text-amber-200/75">
+              <p className="mb-2 font-display text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 Attack Sequence &amp; Funnel Plan
               </p>
               <div className="space-y-2">
@@ -258,10 +258,10 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
                   <div key={phase.phase_number} className="fantasy-parchment rounded-xl p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-amber-400/60 bg-amber-500/20 font-mono text-[11px] font-bold text-amber-200">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-amber-400/60 bg-amber-500/20 font-mono text-[11px] font-bold text-slate-600">
                           {phase.phase_number}
                         </span>
-                        <span className="font-display font-bold text-amber-50">{phase.title}</span>
+                        <span className="font-display font-bold text-slate-900">{phase.title}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Badge variant="info">{phase.entry_sector}</Badge>
@@ -272,8 +272,8 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
                         )}
                       </div>
                     </div>
-                    <p className="mt-1.5 text-amber-100/85">{phase.objective}</p>
-                    <p className="mt-1 font-mono text-[11px] text-amber-200/70">
+                    <p className="mt-1.5 text-slate-800">{phase.objective}</p>
+                    <p className="mt-1 font-mono text-[11px] text-slate-600">
                       Deploy: {phase.units_used.join(' · ')}
                     </p>
                   </div>
@@ -282,7 +282,7 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
             </div>
 
             <div>
-              <p className="mb-2 font-display text-[11px] font-bold uppercase tracking-wider text-amber-200/75">
+              <p className="mb-2 font-display text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 Spell Deployment Sequence
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -292,10 +292,10 @@ export function FinalBlueprintSection({ analysis }: { analysis: BattleAnalysisRe
                     className="fantasy-parchment flex items-center justify-between rounded-xl px-3 py-2 text-xs"
                   >
                     <div>
-                      <span className="font-bold text-amber-50">{s.name}</span>
-                      <p className="text-[11px] text-amber-100/70">{s.purpose}</p>
+                      <span className="font-bold text-slate-900">{s.name}</span>
+                      <p className="text-[11px] text-slate-800">{s.purpose}</p>
                     </div>
-                    <span className="font-mono text-sm font-bold text-fuchsia-300">
+                    <span className="font-mono text-sm font-bold text-fuchsia-800">
                       ×{s.count}
                     </span>
                   </div>

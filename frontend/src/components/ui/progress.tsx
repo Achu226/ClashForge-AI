@@ -20,7 +20,7 @@ export function Progress({ value, max = 100, tone = 'sky', className }: Progress
   return (
     <div
       className={cn(
-        'relative h-2.5 w-full overflow-hidden rounded-full border border-[#4a3d31] bg-[#16110d] shadow-inner',
+        'relative h-2.5 w-full overflow-hidden rounded-full border border-slate-900/10 bg-slate-900/10 shadow-inner',
         className,
       )}
     >

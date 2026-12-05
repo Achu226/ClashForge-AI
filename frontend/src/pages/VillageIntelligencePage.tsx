@@ -20,7 +20,7 @@ export function VillageIntelligencePage() {
 
   if (loading) {
     return (
-      <div className="fantasy-stone-panel rounded-2xl p-8 text-center font-display text-sm text-amber-200/80">
+      <div className="fantasy-stone-panel rounded-2xl p-8 text-center font-display text-sm text-slate-600">
         Loading village treasury &amp; builder telemetry...
       </div>
     );
