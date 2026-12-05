@@ -16,6 +16,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.13"
+          activate-environment: true  # uv creates and activates .venv, so python sees the installs
       - run: uv pip install -r backend/requirements.txt pytest
       - run: python -m pytest tests -q
         env:
