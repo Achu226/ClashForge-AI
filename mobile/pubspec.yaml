@@ -64,6 +64,8 @@ flutter:
     - family: LilitaOne  # OFL font, assets/fonts/OFL.txt; also used by the native result panel
       fonts:
         - asset: assets/fonts/LilitaOne-Regular.ttf
+  assets:
+    - assets/login/  # P.E.K.K.A, Electro Dragon, Grand Warden from the Supercell Fan Kit (fan content policy)
 
   # To add assets to your application, add an assets section, like this:
   # assets:

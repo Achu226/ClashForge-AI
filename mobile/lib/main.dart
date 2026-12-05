@@ -100,63 +100,93 @@ class _LoginPageState extends State<LoginPage> {
       await FirebaseAuth.instance.signInWithCredential(GoogleAuthProvider.credential(idToken: idToken));
       // authStateChanges swaps this page for the War Room
     } on GoogleSignInException catch (e) {
-      _note = e.code == GoogleSignInExceptionCode.canceled ? 'Sign-in cancelled.' : 'Google sign-in failed: ${e.description ?? e.code.name}';
+      _note = e.code == GoogleSignInExceptionCode.canceled
+          ? 'Sign-in cancelled.'
+          : 'Google sign-in failed: ${e.description ?? e.code.name}';
     } catch (e) {
       _note = 'Sign-in failed: $e';
     }
     if (mounted) setState(() => _busy = false);
   }
 
+  // Character art: Supercell Fan Kit renders (assets/login), used under Supercell's Fan Content Policy.
+  static Widget _art(String name, double width) =>
+      Image.asset('assets/login/$name.png', width: width, fit: BoxFit.contain, excludeFromSemantics: true);
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Container(
+    body: LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth, h = box.maxHeight;
+        return Container(
+          // Clash sky over a grass field
           decoration: const BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_wood, _woodDark]),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0, 0.5, 0.5, 1],
+              colors: [Color(0xFF2E8FE0), Color(0xFF9BDCFF), Color(0xFF8CCB45), Color(0xFF3B7A10)],
+            ),
           ),
-          padding: const EdgeInsets.all(28),
-          child: SafeArea(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Center(
-                child: Container(
-                  width: 110,
-                  height: 110,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(colors: [_gold, _goldDeep]),
-                    border: Border.all(color: _ink, width: 4),
-                    boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 10, offset: Offset(0, 4))],
+          child: Stack(
+            children: [
+              Positioned(top: h * 0.13, right: -w * 0.08, child: _art('electro_dragon', w * 0.66)),
+              Positioned(bottom: h * 0.30, left: -w * 0.06, child: _art('pekka', w * 0.52)),
+              Positioned(bottom: h * 0.30, right: -w * 0.02, child: _art('grand_warden', w * 0.40)),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('CLASHFORGE', style: _display(42, _gold)),
+                      Text('WAR ROOM · 5 AI agents', style: _display(18)),
+                      const Spacer(),
+                      _Panel(
+                        title: 'Welcome, Chief',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'Sign in to keep your battle plans, village readings and linked accounts safe in your own account.',
+                              style: TextStyle(color: Colors.white, height: 1.35),
+                            ),
+                            const SizedBox(height: 16),
+                            _ChunkyButton(
+                              label: _busy ? 'SIGNING IN…' : 'SIGN IN WITH GOOGLE',
+                              icon: Icons.login,
+                              top: _green,
+                              bottom: _greenDark,
+                              onTap: _busy ? null : _signIn,
+                            ),
+                            if (_note.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                _note,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: _gold, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'This material is unofficial and is not endorsed by Supercell. For more information see '
+                        "Supercell's Fan Content Policy: www.supercell.com/fan-content-policy.",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white70, fontSize: 10.5, shadows: _outline),
+                      ),
+                    ],
                   ),
-                  alignment: Alignment.center,
-                  child: const Text('⚔', style: TextStyle(fontSize: 56, color: _ink)),
                 ),
               ),
-              const SizedBox(height: 18),
-              Text('CLASHFORGE', textAlign: TextAlign.center, style: _display(40, _gold)),
-              Text('WAR ROOM · 5 AI agents', textAlign: TextAlign.center, style: _display(18, Colors.white70)),
-              const SizedBox(height: 36),
-              _Panel(
-                title: 'Welcome, Chief',
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Text('Sign in to keep your battle plans, village readings and linked accounts safe in your own account.',
-                      style: TextStyle(color: Colors.white, height: 1.35)),
-                  const SizedBox(height: 16),
-                  _ChunkyButton(
-                    label: _busy ? 'SIGNING IN…' : 'SIGN IN WITH GOOGLE',
-                    icon: Icons.login,
-                    top: _green,
-                    bottom: _greenDark,
-                    onTap: _busy ? null : _signIn,
-                  ),
-                  if (_note.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(_note, textAlign: TextAlign.center, style: TextStyle(color: _gold, fontWeight: FontWeight.w600)),
-                  ],
-                ]),
-              ),
-            ]),
+            ],
           ),
-        ),
-      );
+        );
+      },
+    ),
+  );
 }
 
 class SettingsPage extends StatefulWidget {
