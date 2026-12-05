@@ -66,8 +66,9 @@ class MainActivity : FlutterActivity() {
                 }
                 "http" -> Thread {  // app screens: one call through the link (USB, else internet tunnel + key)
                     val r = runCatching {
-                        val api = Link.api(applicationContext)
-                        api.call(call.argument<String>("method")!!, call.argument<String>("path")!!) to api.viaInternet
+                        Link.call(applicationContext) { api ->
+                            api.call(call.argument<String>("method")!!, call.argument<String>("path")!!) to api.viaInternet
+                        }
                     }
                     runOnUiThread {
                         r.fold({ (res, net) -> result.success(mapOf("code" to res.first, "body" to res.second, "internet" to net)) },
@@ -75,7 +76,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }.start()
                 "httpBytes" -> Thread {  // base layout pictures, through the same link
-                    val r = runCatching { Link.api(applicationContext).bytes(call.argument<String>("path")!!) }
+                    val r = runCatching { Link.call(applicationContext) { it.bytes(call.argument<String>("path")!!) } }
                     runOnUiThread { r.fold({ result.success(it) }, { result.error("offline", it.message, null) }) }
                 }.start()
                 "saveImage" -> result.success(runCatching {  // into the gallery: Pictures/ClashForge

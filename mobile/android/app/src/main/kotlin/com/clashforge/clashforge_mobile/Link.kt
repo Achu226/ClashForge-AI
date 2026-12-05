@@ -3,8 +3,11 @@ package com.clashforge.clashforge_mobile
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONObject
+import java.io.IOException
+import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.UnknownHostException
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -25,6 +28,18 @@ object Link {
 
     /** A call just failed: look for a working address again on the next one. */
     fun forget() { cached = null }
+
+    /** One call. If the remembered address is gone (USB wire pulled, tunnel restarted), find a working one and retry once,
+     *  so unplugging switches to the internet at once instead of showing "offline" for up to 30 s. */
+    fun <T> call(ctx: Context, block: (WarRoomApi) -> T): T {
+        val remembered = cached != null
+        return try { block(api(ctx)) } catch (e: IOException) {
+            if (e !is ConnectException && e !is UnknownHostException) throw e  // not a dead address (e.g. slow laptop)
+            forget()
+            if (!remembered) throw e
+            block(api(ctx))
+        }
+    }
 
     private fun find(p: SharedPreferences): WarRoomApi {
         val local = p.getString("baseUrl", LOCAL)!!

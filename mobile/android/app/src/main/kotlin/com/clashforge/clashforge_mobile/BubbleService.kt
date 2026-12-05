@@ -331,10 +331,9 @@ class BubbleService : Service() {
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         io.execute {
             val plan = try {
-                val api = Link.api(this)
                 var draftAt = 0L
                 var weak: CharSequence = ""
-                val result = api.analyze(
+                val result = Link.call(this) { api -> api.analyze(
                     bmp, prefs.getInt("th", 12),
                     prefs.getString("heroes", "")!!.split("|").filter { it.isNotBlank() },
                     prefs.getString("playstyle", "hybrid")!!,
@@ -343,7 +342,7 @@ class BubbleService : Service() {
                     draftAt = (System.currentTimeMillis() - started) / 1000
                     val d = WarRoomApi.formatDraft(tactician)
                     main.post { showPanel(WarRoomApi.Plan(d.title, d.stars, d.stats + " in $draftAt s", withWeak(weak, d.body))) }
-                }
+                } }
                 val secs = (System.currentTimeMillis() - started) / 1000
                 val offline = if (online) "" else "\n⚠ Phone offline: Clash of Clans is disconnected"
                 when (result.optString("stage")) {
